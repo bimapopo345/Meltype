@@ -672,4 +672,15 @@ public static class ClauseCandidatesTests
         Assert.Equal("カメラ", camera.Host.Output.Single());
         Assert.Single(languages.Entries());
     }
+
+    [Fact]
+    public static void Abbreviations_OfferTheFullNameInParentheses()
+    {
+        // 英字の略語の読みには、正式名を括弧で添えた候補を出す (なとー → NATO(北大西洋条約機構))。補足なので最初の候補にはしない
+        using var mozc = new MozcConverter(new FakeMozc((_, reading) => reading + '\x1f' + reading));
+        var abbreviation = new Keyboard(converter: mozc);
+        abbreviation.Type("nato- ");
+        Assert.NotEqual("NATO(北大西洋条約機構)", abbreviation.Host.View!.Candidates[0]);
+        Assert.Contains("NATO(北大西洋条約機構)", abbreviation.Host.View.Candidates);
+    }
 }

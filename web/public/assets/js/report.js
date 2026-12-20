@@ -15,7 +15,6 @@ import {
   FORMS,
   LIMITS,
   fileTypeOf,
-  formById,
   formByTemplate,
   formatBytes,
   maxLength,
@@ -28,7 +27,6 @@ const DRAFT_KEY = "meltype-report-draft";
 const FORM_ICONS = {
   bug: "bug",
   misdetection: "wand",
-  dictionary: "book",
   idea: "sparkle",
 };
 /** @type {Record<FileGroup, string>} */
@@ -129,10 +127,18 @@ function matchOption(options, value) {
   );
 }
 
+/**
+ * 新しい報告を受け付けている種類 (formById は受け付けなくなった種類も返す)
+ * @param {unknown} id
+ */
+function openForm(id) {
+  return FORMS.find((form) => form.id === id) || null;
+}
+
 function applyQuery() {
   const params = new URLSearchParams(location.search);
   const form =
-    formById(params.get("form")) || formByTemplate(params.get("template"));
+    openForm(params.get("form")) || formByTemplate(params.get("template"));
   for (const [key, value] of params) {
     if (key === "form" || key === "template" || !value) continue;
     state.values[key] = value;
@@ -250,7 +256,7 @@ function fillValues(form) {
  * @param {boolean} focus
  */
 function selectForm(id, focus) {
-  const form = formById(id);
+  const form = openForm(id);
   if (!form) return;
   state.form = form;
   const radio = picker.querySelector(`input[value="${id}"]`);

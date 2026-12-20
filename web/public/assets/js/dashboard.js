@@ -13,7 +13,13 @@ import {
   requireElement,
   toast,
 } from "./common.js";
-import { FORMS, formById, formatBytes, issueBody } from "./report-schema.js";
+import {
+  FORMS,
+  RETIRED_FORMS,
+  formById,
+  formatBytes,
+  issueBody,
+} from "./report-schema.js";
 
 /** @import { Field, Fields, Form, RetiredField } from "./report-schema.js" */
 
@@ -97,7 +103,7 @@ const state = {
   days: null,
 };
 
-filters.form.innerHTML = `<option value="">すべての種類</option>${FORMS.map((form) => `<option value="${form.id}">${escapeHtml(form.label)}</option>`).join("")}`;
+filters.form.innerHTML = `<option value="">すべての種類</option>${[...FORMS, ...RETIRED_FORMS].map((form) => `<option value="${form.id}">${escapeHtml(form.label)}</option>`).join("")}`;
 
 /** @param {Record<string, number | null>} [extra] */
 function query(extra = {}) {
@@ -154,11 +160,16 @@ function drawChart(days) {
 /** @param {Record<string, number>} byForm */
 function renderKinds(byForm) {
   const total = Object.values(byForm).reduce((sum, count) => sum + count, 0);
-  requireElement("[data-kinds]", HTMLElement).innerHTML = FORMS.map((form) => {
-    const count = byForm[form.id] || 0;
-    const ratio = total ? Math.round((count / total) * 100) : 0;
-    return `<div class="kind-bar ${COLORS[form.id]}"><div><span>${escapeHtml(form.label)}</span><b>${formatNumber(count)}</b></div><span class="meter"><span data-ratio="${ratio}"></span></span></div>`;
-  }).join("");
+  requireElement("[data-kinds]", HTMLElement).innerHTML = [
+    ...FORMS,
+    ...RETIRED_FORMS,
+  ]
+    .map((form) => {
+      const count = byForm[form.id] || 0;
+      const ratio = total ? Math.round((count / total) * 100) : 0;
+      return `<div class="kind-bar ${COLORS[form.id]}"><div><span>${escapeHtml(form.label)}</span><b>${formatNumber(count)}</b></div><span class="meter"><span data-ratio="${ratio}"></span></span></div>`;
+    })
+    .join("");
   document.querySelectorAll("[data-ratio]").forEach((bar) => {
     if (bar instanceof HTMLElement) bar.style.width = `${bar.dataset.ratio}%`;
   });

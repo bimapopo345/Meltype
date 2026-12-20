@@ -56,6 +56,8 @@ Meltype のソースコード (このリポジトリ) には、次のものを�
 
 例外として、`domain-works2-vrchat.txt` は BOOTH の対応商品でアバターの名称を照合して独自に作成した辞書です (GPL-3.0-or-later)。画像・商品説明・モデルは含みません。
 
+`voice-synthesis.txt` のボカロP・ボカロ曲の節も、冒頭に示した Wikipedia の記事 (CC BY-SA 4.0) の投稿者によるデータから名前・曲名と読みを取り出し、並べ替えたものです。CC BY-SA 4.0 は GPLv3 と互換なので、GPL-3.0-or-later の語の辞書に含めています。
+
 ### 英訳の候補 (dictionaries/tables/translations.txt)
 
 [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) (Japanese-Multilingual Dictionary) の英語版から、よく使う語 (ichi1・news1・spec1・spec2・gai1 の印が付いた語) の書き方・品詞・英訳の一部を `tools/make-translations.ts` で取り出して作りました。
@@ -79,6 +81,10 @@ Meltype のソースコード (このリポジトリ) には、次のものを�
 ### 英字で書く語の候補 (dictionaries/words/loanwords.txt)
 
 リナックス → Linux のように、カタカナで打った語の候補に英字の書き方を出すのに使います。JMdict の英字で書く語 (Ｌｉｎｕｘ、ＧＨＱ) の書き方とカタカナの読みを `tools/make-loanwords.ts` で取り出して作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
+
+### 略語と正式名の辞書 (dictionaries/words/abbreviations.txt)
+
+NATO(北大西洋条約機構) のように、英字の略語と日本語の正式名を括弧で添えた候補を出すのに使います。JMdict の英字の略語の見出し (ＮＡＴＯ) と、その略語を英訳に持つ正式名の見出し (北大西洋条約機構) の書き方と読みを `tools/make-abbreviations.ts` で取り出して作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
 
 ### 英単語のカタカナ表記 (dictionaries/tables/katakana-spellings.txt)
 
@@ -438,6 +444,12 @@ SPDX-License-Identifier: Unicode-3.0
 欧州中央銀行 (European Central Bank) が公開している参照レート (https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml) を、`tools/make-exchange-rates.ts` で取り出して作りました。ECB のウェブサイトの情報は、正確に載せ、ECB を出典として書けば自由に使えます (https://www.ecb.europa.eu/home/disclaimer/html/index.en.html の「Copyright」)。値は変えずに載せています。
 
 - 出典: European Central Bank
+
+### 上場会社の証券コードと社名 (dictionaries/tables/stock-codes.txt)
+
+証券コード (5253) から社名 (カバー(株)) を出すのに使います。金融庁 [EDINET](https://disclosure2.edinet-fsa.go.jp/) の EDINET コードリスト (https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Edinetcode.zip) を、`tools/make-stock-codes.ts` で加工して作りました (上場している提出者の数字だけの証券コードを 4 桁にし、社名の英数字を半角に、株式会社を (株) にした)。[公共データ利用規約 (第1.0版)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0) (CC BY 4.0 と互換) で使います。
+
+- 出典: EDINET (https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Edinetcode.zip)、公共データ利用規約 (第1.0版)。EDINET のコードリストをもとに Meltype が作成
 
 ### 漢字の構成要素 (dictionaries/tables/kanji-parts.txt)
 

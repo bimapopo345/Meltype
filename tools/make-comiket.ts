@@ -19,10 +19,18 @@ const charset = /charset=["']?([\w-]+)/i.exec(
   new TextDecoder("latin1").decode(bytes),
 )?.[1];
 if (!charset) throw new Error("準備会のページの文字コードが分かりません");
-const text = new TextDecoder(charset)
-  .decode(bytes)
-  .replace(/<[^>]*>/g, "")
-  .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+// タグを除き、タグをまたいだ文 (<strong>コミックマーケット109</strong>は、…) を 1 続きにする。
+// ワークアラウンド: 1 回の置き換えで済むが、CodeQL (js/incomplete-multi-character-sanitization) がタグの残りを
+// 指摘するので、変わらなくなるまで繰り返す。ここで作る表は数と日付だけで、HTML としては使わない
+let html = new TextDecoder(charset).decode(bytes);
+let previous: string;
+do {
+  previous = html;
+  html = html.replace(/<[^>]*>/g, "");
+} while (html !== previous);
+const text = html.replace(/[０-９]/g, (c) =>
+  String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+);
 
 const pad = (n: string) => n.padStart(2, "0");
 const editions = new Map<number, [string, string]>();

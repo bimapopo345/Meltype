@@ -145,7 +145,7 @@ export const FORMS = [
         id: "log",
         label: "ログ",
         type: "code",
-        hint: "「Meltype」の「打鍵数・ログ」→「ログ / 判定理由」→「コピー」。Windows の更新の不具合は %LOCALAPPDATA%\\Meltype\\update\\install.log の中身。見られて困る部分は消してから貼ってください",
+        hint: "設定「ファイルにログを書く」を ON にしてから操作し、「Meltype」→「打鍵数・ログ」→「ログ」→「コピー」。Windows の更新の不具合は %LOCALAPPDATA%\\Meltype\\update\\install.log の中身。見られて困る部分は消してから貼ってください",
       },
       CONTACT,
     ],
@@ -164,7 +164,7 @@ export const FORMS = [
     id: "misdetection",
     label: "変換・判定の間違い",
     summary:
-      "日本語のつもりが英字に・英語のつもりがかなに・変換の候補がおかしい",
+      "日本語のつもりが英字に・英語のつもりがかなに・変換の候補がおかしい・辞書に足してほしい語",
     template: "2-misdetection.yml",
     githubLabel: "誤判定",
     prefix: "誤判定",
@@ -175,12 +175,7 @@ export const FORMS = [
         label: "打ったもの (キーをそのまま)",
         type: "text",
         placeholder: "nihongowohanasu",
-      },
-      {
-        id: "actual",
-        label: "出たもの",
-        type: "text",
-        placeholder: "にほんgoを話す",
+        hint: "辞書に足してほしい語は、その読み (しゃおみ)",
       },
       {
         id: "expected",
@@ -204,6 +199,13 @@ export const FORMS = [
       },
     ],
     optional: [
+      {
+        id: "actual",
+        label: "出たもの",
+        type: "text",
+        placeholder: "にほんgoを話す",
+        hint: "辞書に足してほしい語なら空のまま",
+      },
       {
         id: "key",
         label: "最後に押したキー",
@@ -232,48 +234,17 @@ export const FORMS = [
       },
       { id: "os", label: "OS", type: "select", options: OS_SIMPLE },
       ENVIRONMENT,
+      {
+        id: "note",
+        label: "ほかの例・辞書に足してほしい語",
+        type: "textarea",
+        placeholder: "しゃおみ → Xiaomi\nふぁーうぇい → Huawei",
+        hint: "1 行に 1 つ。「打ったもの → 期待した結果」の形で書いてください",
+      },
       CONTACT,
     ],
     // フォームから外した欄。保存済みの報告 (180 日で消える) の表示だけに使う
     retired: [{ id: "kind", label: "種類", type: "select" }],
-  },
-  {
-    id: "dictionary",
-    label: "辞書に足してほしい語",
-    summary: "出ない変換候補・英字にしてほしい固有名詞・同音異義語",
-    template: "3-dictionary.yml",
-    githubLabel: "辞書",
-    prefix: "辞書",
-    note: "自分で辞書 (dictionaries/) を直して Pull Request を送ってもらうこともできます。",
-    required: [
-      {
-        id: "kind",
-        label: "種類",
-        type: "select",
-        options: [
-          "カタカナで打ったときに英字の候補を出してほしい (しゃおみ → Xiaomi)",
-          "ローマ字として読めても英字のままにしてほしい語 (固有名詞・英単語)",
-          "変換の候補に出してほしい語 (同音異義語・新語)",
-          "そのほか",
-        ],
-      },
-      {
-        id: "words",
-        label: "語",
-        type: "textarea",
-        placeholder: "しゃおみ → Xiaomi\nふぁーうぇい → Huawei",
-        hint: "1 行に 1 語。「読み → 出してほしい語」の形で書いてください",
-      },
-    ],
-    optional: [
-      {
-        id: "note",
-        label: "補足",
-        type: "textarea",
-        hint: "どんなときに使う語か など",
-      },
-      CONTACT,
-    ],
   },
   {
     id: "idea",
@@ -315,11 +286,56 @@ export const FORMS = [
 ];
 
 /**
+ * 「変換・判定の間違い」にまとめて、新しい報告を受け付けなくなった種類。保存済みの報告 (180 日で消える) の表示だけに使う
+ * @type {Form[]}
+ */
+export const RETIRED_FORMS = [
+  {
+    id: "dictionary",
+    label: "辞書に足してほしい語",
+    summary: "出ない変換候補・英字にしてほしい固有名詞・同音異義語",
+    template: "3-dictionary.yml",
+    githubLabel: "辞書",
+    prefix: "辞書",
+    note: "自分で辞書 (dictionaries/) を直して Pull Request を送ってもらうこともできます。",
+    required: [
+      {
+        id: "kind",
+        label: "種類",
+        type: "select",
+        options: [
+          "カタカナで打ったときに英字の候補を出してほしい (しゃおみ → Xiaomi)",
+          "ローマ字として読めても英字のままにしてほしい語 (固有名詞・英単語)",
+          "変換の候補に出してほしい語 (同音異義語・新語)",
+          "そのほか",
+        ],
+      },
+      {
+        id: "words",
+        label: "語",
+        type: "textarea",
+        placeholder: "しゃおみ → Xiaomi\nふぁーうぇい → Huawei",
+        hint: "1 行に 1 語。「読み → 出してほしい語」の形で書いてください",
+      },
+    ],
+    optional: [
+      {
+        id: "note",
+        label: "補足",
+        type: "textarea",
+        hint: "どんなときに使う語か など",
+      },
+      CONTACT,
+    ],
+  },
+];
+
+/**
  * @param {unknown} id
  * @returns {Form | null}
  */
 export function formById(id) {
-  return FORMS.find((form) => form.id === id) || null;
+  return [...FORMS, ...RETIRED_FORMS].find((form) => form.id === id) || null;
 }
 
 /**
@@ -467,13 +483,9 @@ export function titleFor(form, fields) {
     case "bug":
       return `[${form.prefix}] ${firstLine(fields.actual)}`;
     case "misdetection":
-      return `[${form.prefix}] ${firstLine(fields.typed, 40)} → ${firstLine(fields.actual, 30)} (期待: ${firstLine(fields.expected, 30)})`;
-    case "dictionary": {
-      const lines = String(fields.words || "")
-        .split("\n")
-        .filter((l) => l.trim());
-      return `[${form.prefix}] ${firstLine(lines[0])}${lines.length > 1 ? ` ほか ${lines.length - 1} 語` : ""}`;
-    }
+      return fields.actual
+        ? `[${form.prefix}] ${firstLine(fields.typed, 40)} → ${firstLine(fields.actual, 30)} (期待: ${firstLine(fields.expected, 30)})`
+        : `[${form.prefix}] ${firstLine(fields.typed, 40)} → ${firstLine(fields.expected, 30)}`;
     default:
       return `[${form.prefix}] ${firstLine(fields.problem)}`;
   }

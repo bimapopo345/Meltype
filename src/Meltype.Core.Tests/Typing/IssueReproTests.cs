@@ -378,6 +378,23 @@ public static class IssueReproTests
         // ShaperBox・Waveshaper (S|は|per・Waves|は|per) は接頭辞を含まないので、main と同じく割れる
     }
     [Fact]
+    public static void Issue3349_Issue3351_WordStartingWithVowelFollowsEnglishDictionaryWord()
+    {
+        // english.txt の語の後ろの、大きい あ行で始まる語 (bot|いきかえった・log|あったらしい) を、英単語の子音の切り間違いとして重くしていた
+        AssertCommitted(("botikikaetta", "botいきかえった"), ("logattarasii", "logあったらしい"), ("webiketa", "webいけた"),
+            // 母音 1 音だけ残る切り間違い (get|う)・english-words.txt にしかない語の切り間違い (tow|いる)・小書きのかな (rate|ぃす) と、日本語の語に読める入力は日本語のまま
+            ("getu", "げつ"), ("towiru", "とうぃる"), ("ratelisu", "らてぃす"), ("tenisu", "てにす"),
+            ("botiniiku", "ぼちにいく"), ("manaita", "まないた"), ("netaosiete", "ねたおしえて"), ("sakanaoisii", "さかなおいしい"));
+    }
+    [Fact]
+    public static void Issue3354_OrdinalSuffixAfterDigits()
+    {
+        // 序数の綴り (6th) の後ろの 1 音の子音まで英字に取っていた (6thk|ああ)
+        AssertCommitted(("6thkaa", "6thかあ"), ("2ndde", "2ndで"), ("3rdmade", "3rdまで"), ("11thnari", "11thなり"), ("1stkara", "1stから"),
+            // 序数の綴りでない数字の後ろのローマ字は日本語
+            ("3nen", "3ねん"), ("5tu", "5つ"), ("1sai", "1さい"));
+    }
+    [Fact]
     public static void Issue2208_Issue1483_NasalAndTeruAfterNounDoNotSplitEnglish()
     {
         // ん・てる は活用しない語の後ろに付かないので、ローマ字として読める英単語 (main) を まい|ん・まい|のち|てる に割らない
@@ -1138,6 +1155,19 @@ public static class IssueReproTests
         Assert.True(TextChars.CandidateLine("a\nb") is null && TextChars.CandidateLine(new string('あ', 257)) is null && TextChars.CandidateLine(" ") is null, "複数行・長い・空は出さない");
     }
     [Fact]
+    public static void Issue946_RegisterWordShortcutCanBeChangedOrDisabled()
+    {
+        var settings = new Meltype.Config.Settings();
+        Assert.Equal(new KeyShortcut(0x76, true, false, false, false), settings.GetRegisterWordShortcut(), "既定は Ctrl+F7");
+        settings.RegisterWordHotkey = "Ctrl+Alt+F8";
+        Assert.Equal(new KeyShortcut(0x77, true, true, false, false), settings.GetRegisterWordShortcut(), "組み合わせを変更できる");
+        settings.RegisterWordHotkey = "";
+        Assert.True(settings.GetRegisterWordShortcut() is null, "空なら無効");
+        settings.RegisterWordHotkey = "A";
+        Assert.True(settings.GetRegisterWordShortcut() is null, "文字入力を奪わない");
+    }
+
+    [Fact]
     public static void Issue810_PauseHotkeySettingIsParsed()
     {
         // 一時停止 / 再開のホットキーの設定 (Ctrl+Alt+F10) は、切り替えキーの設定と同じ書き方で読む
@@ -1552,7 +1582,7 @@ public static class IssueReproTests
         // Issue #2704: Shift で打った大文字の Z は英字。Z + hjkl・記号を矢印・記号にしない (Zjiku → Zじく)。小文字の z は今までどおり
         AssertCommitted(
             ("Zjiku", "Zじく"), ("Zh", "Zh"), ("Z.", "Z。"),
-            ("zj", "↓"), ("z.", "…"));
+            ("zj", "↓"), ("z.", "…"), ("z>", "．"), (".", "。"));
     }
     [Fact]
     public static void Issue1008_ZSymbolsCanBeTurnedOff()

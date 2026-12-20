@@ -1,5 +1,5 @@
 name: 変換・判定の間違い
-description: 日本語になるはずが英字になった・英語になるはずがかなになった・変換の候補がおかしい
+description: 日本語になるはずが英字になった・英語になるはずがかなになった・変換の候補がおかしい・辞書に足してほしい語
 title: "[誤判定] "
 labels: ["誤判定"]
 body:
@@ -13,6 +13,7 @@ body:
     id: typed
     attributes:
       label: 打ったもの (キーをそのまま)
+      description: 辞書に足してほしい語は、その読み (しゃおみ)
       placeholder: nihongowohanasu
     validations:
       required: true
@@ -21,9 +22,8 @@ body:
     id: actual
     attributes:
       label: 出たもの
+      description: 辞書に足してほしい語なら空のまま
       placeholder: にほんgoを話す
-    validations:
-      required: true
 
   - type: input
     id: expected
@@ -92,8 +92,17 @@ body:
     id: environment
     attributes:
       label: 実行環境
-      description: Meltype の「不具合の報告・提案...」→「GitHub で報告」から開くと自動で入ります (入力した文字は入りません)。
+      description: Meltype の「不具合の報告・提案」→「誤判定を報告…」から開くと自動で入ります (入力した文字は入りません)。
       render: text
+
+  - type: textarea
+    id: note
+    attributes:
+      label: ほかの例・辞書に足してほしい語
+      description: 1 行に 1 つ。「打ったもの → 期待した結果」の形で書いてください
+      placeholder: |
+        しゃおみ → Xiaomi
+        ふぁーうぇい → Huawei
 
   - type: checkboxes
     id: ai

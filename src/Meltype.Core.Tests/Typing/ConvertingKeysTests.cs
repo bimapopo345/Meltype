@@ -121,48 +121,6 @@ public static class ConvertingKeysTests
         Assert.True(k.Host.Document.EndsWith(digit) || k.Showing == digit.ToString(), "番号の無い数字は普通に打った数字: " + k.Host.Document + " / " + k.Showing);
     }
     [Fact]
-    public static void KanaInput_DigitRowKeyTypesKana_WhileConverting()
-    {
-        // かな入力では数字の段のキーは ぬふあうえおやゆよ。変換中に打っても番号で選ばず、今の候補で確定して打ったかなを入れる。
-        var k = new Keyboard { Kana = true };
-        k.TypeKanaKeys("tu");
-        k.Press(VirtualKeys.Space);
-        var current = k.Host.View!.Clauses![0];
-        k.Press(0x33);
-        Assert.Equal(current, k.Host.Document, "今の候補で確定する");
-        Assert.Equal("あ", k.Showing, "3 のキーは あ");
-    }
-    [Fact]
-    public static void KanaInput_WoAtStart()
-    {
-        // Issue #2703: JIS かな入力の を (Shift+0) は、打ち始めでも入る。途中の を は今までどおり
-        var k = new Keyboard { Kana = true };
-        k.Key(VirtualKeys.LShift);
-        k.Press(0x30);
-        k.Key(VirtualKeys.LShift, up: true);
-        Assert.Equal("を", k.Showing);
-        var after = new Keyboard { Kana = true };
-        after.TypeKanaKeys("t");
-        after.Key(VirtualKeys.LShift);
-        after.Press(0x30);
-        after.Key(VirtualKeys.LShift, up: true);
-        Assert.Equal("かを", after.Showing);
-    }
-    [Fact]
-    public static void KanaInput_NumpadSelectsCandidateByNumber()
-    {
-        // かな入力でも、テンキーの数字なら候補の番号で選べる。
-        var k = new Keyboard { Kana = true };
-        k.TypeKanaKeys("tu");
-        k.Press(VirtualKeys.Space);
-        var view = k.Host.View!;
-        Assert.True(view.Converting && view.Candidates.Count >= 2, "候補の一覧が出る");
-        var second = view.Candidates[1];
-        k.Press(0x62);
-        Assert.Equal(second, k.Host.Document);
-        Assert.True(!k.Captured, "最後の文節を番号で選んだら確定する");
-    }
-    [Fact]
     public static void ConvertKey_ConvertsInputAndCyclesCandidates()
     {
         var k = new Keyboard();

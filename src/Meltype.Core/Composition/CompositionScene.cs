@@ -20,10 +20,9 @@ internal sealed record JudgedWord(ImmutableList<JudgedKey> Keys, long LastKeyTim
 }
 
 /// <summary>
-/// 判定中に打ったキー。Letter は英字か -、Position は打ったキーの位置 (<see cref="KeyPress.Position"/>。かな入力で日本語に戻すとき、かなを位置で決める。- は 0)、
-/// Sent はアプリに通した文字 (文字の無いキーは \0。通していなければ null)。
+/// 判定中に打ったキー。Letter は英字か -、Sent はアプリに通した文字 (文字の無いキーは \0。通していなければ null)。
 /// </summary>
-internal readonly record struct JudgedKey(char Letter, int Position, char? Sent);
+internal readonly record struct JudgedKey(char Letter, char? Sent);
 
 /// <summary>
 /// 入力欄でしていること。日本語 / 英数 (<see cref="CompositionState.Direct"/>) とは別に持つ。場面と一緒に終わる値は、その場面の型が持つ。

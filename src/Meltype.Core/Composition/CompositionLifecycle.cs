@@ -8,13 +8,10 @@ namespace Meltype.Composition;
 
 /// <summary>
 /// 入力状態の寿命。場面 (<see cref="CompositionScene"/>) を移すのはここだけ。
-/// 場面と寿命の違う値 (直前の確定・押したキー) は、フォーカス・キャレットの移動などに分けて消す。
+/// 場面と寿命の違う値 (直前の確定) は、フォーカス・キャレットの移動などに分けて消す。
 /// </summary>
 internal static class CompositionLifecycle
 {
-    /// <summary>出来事の最後。入力が終わったら、押したキーを忘れる。</summary>
-    internal static void EndEvent(CompositionState state) => state.Keys = state.Keys.AfterEvent(IsComposing(state));
-
     /// <summary>入力を覚えないように求める入力欄に入った: 今の入力を、欄を離れて確定しても学習しない入力にする。</summary>
     internal static void MarkPrivate(CompositionState state)
     {
@@ -36,8 +33,6 @@ internal static class CompositionLifecycle
     internal static bool IsPrivate(CompositionInput input, CompositionEnv env) => input.Learning.Private || env.PrivateField;
 
     internal static bool Learning(CompositionInput input, CompositionEnv env) => env.Settings.LearningEnabled && !IsPrivate(input, env);
-
-    internal static bool KanaInput(CompositionEnv env) => env.Settings.InputStyle == Config.InputStyle.Kana;
 
     /// <summary>変換ボックスに入力中か、英数状態で打ち始めの語を判定中か。</summary>
     internal static bool IsComposing(CompositionState state) => state.Scene.Match(new CompositionScene.Cases<bool>
@@ -120,15 +115,14 @@ internal static class CompositionLifecycle
     /// <summary>変換ボックスの入力を始める。</summary>
     internal static CompositionInput Begin(CompositionState state, CompositionEnv env, bool privateInput = false, ReconversionSelection? reconversion = null)
     {
-        var kana = KanaInput(env);
         var symbols = SymbolStyle.Of(env.Settings.Symbols);
         var input = new CompositionInput
         {
             Text = new CompositionTextState
             {
                 // 設定「英字を主に入力」: 判定せず、打った英字のまま見せる (issue #839)
-                Mode = env.Settings.EnglishFirstInput && !kana ? DisplayMode.HalfWidthAlphanumeric : DisplayMode.Auto,
-                Options = new InputOptions(kana, env.Settings.EnglishMentions, env.SlashAtStart, symbols, OpenQuotes.Before(env.Context().PrecedingText, symbols)),
+                Mode = env.Settings.EnglishFirstInput ? DisplayMode.HalfWidthAlphanumeric : DisplayMode.Auto,
+                Options = new InputOptions(env.Settings.EnglishMentions, env.SlashAtStart, symbols, OpenQuotes.Before(env.Context().PrecedingText, symbols)),
             },
             Learning = LearningRecord.Of(env.PrivateField || privateInput),
             Reconversion = reconversion,
@@ -194,7 +188,6 @@ internal static class CompositionLifecycle
     {
         Finish(state);
         ForgetLastCommit(state);
-        state.Keys = state.Keys.WithoutPending() with { Pressed = [] };
     }
 
     /// <summary>フォーカスが変わったときなど。前の入力欄の文脈を持ち越さない。</summary>
@@ -210,15 +203,10 @@ internal static class CompositionLifecycle
 
     /// <summary>
     /// キャレットが動いたかもしれないとき (Meltype を通らなかったキー・クリック)。
-    /// かな配列の前置シフトの打ちかけも忘れる (月配列で D を押してクリックした後の J を、お にしない)。
     /// </summary>
     /// <remarks>
     /// キャレットが動いた・アプリが文字を入れた: キャレットの前は自分が確定した語ではないので、読めたらアプリの文字を使う。
     /// 読めなければ前の文字は分からないものとして扱う (消した後・行の先頭に、英単語の前後の空白を足さない)
     /// </remarks>
-    internal static void ForgetLastCommit(CompositionState state)
-    {
-        state.Keys = state.Keys.WithoutPending();
-        state.Last = null;
-    }
+    internal static void ForgetLastCommit(CompositionState state) => state.Last = null;
 }

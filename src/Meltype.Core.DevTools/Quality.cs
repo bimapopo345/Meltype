@@ -489,15 +489,6 @@ Dictionary<string, (int Pass, int Total)> ByCategory, List<string> Failures, Lis
 
         foreach (var (category, c) in TypingResults(Detection.CompositionDetector.CreateDefault())) Add(category, c);
 
-        // かな入力 (JIS)
-        foreach (var (keys, expected) in new[] { ("byiaf", "こんにちは"), ("google", "google"), ("t@u", "がな"), ("github", "GitHub") })
-        {
-            var k = new TypingHarness.Keyboard { Kana = true };
-            k.TypeKanaKeys(keys);
-            k.Type("\n");
-            Score("かな入力", k.Host.Document == expected, $"キー {keys} → {k.Host.Document} (期待: {expected})");
-        }
-
         // コードの行
         foreach (var (line, expected) in CodeLines)
         {

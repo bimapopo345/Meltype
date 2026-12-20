@@ -561,12 +561,6 @@ public static class ImeContractTests
         Assert.True(front.Open && cycle.GetProperty("result").GetProperty("view").GetProperty("text").GetString() == "カ",
             "無変換でカタカナ (確定して英数にしない)\n" + front.Trace);
         front.Key('\n');
-        front.Settings.NonConvertCyclesKana = false;
-        // 親指シフトの配列では親指キー (変換ボックスで使う)
-        front.Settings.InputStyle = InputStyle.Kana;
-        front.Settings.KanaLayout = KanaLayout.Nicola;
-        front.Key(VirtualKeys.NonConvert);
-        Assert.True(front.Open, "NICOLA の無変換は切り替えない\n" + front.Trace);
         // 変換・無変換が 1 つのキーのキーボードでは、そのキーを切り替えキーに登録して日本語 / 英数を行き来する
         var toggle = new Front();
         toggle.Settings.ToggleShortcuts = [new() { Key = VirtualKeys.Convert }];
@@ -716,25 +710,6 @@ public static class ImeContractTests
             front.Type("ka");
             Assert.Equal("heloka", front.Document, front.Trace);
             Assert.True(!front.Open && front.Composition["t1"] is null, front.Trace);
-        }
-    }
-
-    [Fact]
-    public static void DirectKana_SwitchesToJapaneseInConfiguredLayout()
-    {
-        // #3081: 英数で打ち始めてローマ字・かなと分かった語が、設定の配列でなく JIS かなで入っていた
-        foreach (var (layout, expected) in new[] { (KanaLayout.Jis, "ま"), (KanaLayout.Nicola, "と"), (KanaLayout.Tsuki, "う"), (KanaLayout.Tron, "い") })
-        {
-            var front = new Front
-            {
-                Open = false,
-                ClassifyDirect = (letters, _, _) => letters == "j" ? Verdict.Japanese : Verdict.Undecided,
-            };
-            front.Settings.DirectModeAutoDetect = true;
-            front.Settings.InputStyle = InputStyle.Kana;
-            front.Settings.KanaLayout = layout;
-            front.Key('j');
-            Assert.Equal(expected, front.Composition["t1"], $"{layout}\n" + front.Trace);
         }
     }
 
@@ -1713,136 +1688,18 @@ public static class ImeContractTests
         }
     }
 
-    [Fact]
-    public static void ThumbShift_HoldsTheThumbKeyUntilItIsReleased()
-    {
-        // ワークアラウンド (KeyReleased): 親指シフトの配列のときだけ、離したことも受け取る
-        var front = new Front();
-        Assert.True(!front.Event("StateRequested").GetProperty("state").GetProperty("capture").GetProperty("keyReleases").GetBoolean(), front.Trace);
-        front.Settings.InputStyle = InputStyle.Kana;
-        front.Settings.KanaLayout = KanaLayout.Nicola;
-        JsonElement Press(int vk, char ch = '\0') =>
-            front.Event("KeyPressed", extra: $",\"key\":{{\"vk\":{vk},\"ch\":{(int)ch},\"releaseFollows\":true}}");
-        JsonElement Release(int vk) => front.Event("KeyReleased", extra: $",\"key\":{{\"vk\":{vk}}}");
-        Assert.True(Consumed(Press(VirtualKeys.NonConvert)), front.Trace);
-        Assert.True(!Consumed(Release(VirtualKeys.NonConvert)), "文頭の無変換の単独押しはアプリに渡せる\n" + front.Trace);
-        Assert.True(Press(VirtualKeys.Convert).GetProperty("state").GetProperty("capture").GetProperty("keyReleases").GetBoolean(), front.Trace);
-        // 右親指 (変換) を押したまま W: 右シフト面の「が」
-        Press('W', 'w');
-        Release('W');
-        Assert.True(Consumed(Release(VirtualKeys.Convert)), "同時打鍵に使った親指キーはアプリへ渡さない\n" + front.Trace);
-        Assert.Equal("が", front.Composition["t1"], "親指キーを離すまでシフト面\n" + front.Trace);
-        // 離してから打った W はふつうの面の「か」
-        Press('W', 'w');
-        Release('W');
-        Assert.Equal("がか", front.Composition["t1"], front.Trace);
-    }
-
-    private static string Physical(string type, int code) => type switch
-    {
-        "Evdev" => $"{{\"type\":\"Evdev\",\"code\":{code}}}",
-        "Mac" => $"{{\"type\":\"Mac\",\"keyCode\":{code}}}",
-        "Windows" => $"{{\"type\":\"Windows\",\"scan\":{code},\"extended\":false}}",
-        _ => throw new ArgumentException(type),
-    };
-
-    /// <summary>文字を入力するキーを、仮想キーコードを付けずに物理キーと文字で送る (Linux・macOS のフロント)。</summary>
-    private static JsonElement PhysicalKey(Front front, string physical, char ch, bool shift = false, bool releaseFollows = false) =>
-        front.Event("KeyPressed", extra: $",\"key\":{{\"vk\":0,\"ch\":{(int)ch},\"shift\":{(shift ? "true" : "false")},\"releaseFollows\":{(releaseFollows ? "true" : "false")},\"physical\":{physical}}}");
+    /// <summary>文字を入力するキーを、仮想キーコードを付けずに evdev のキーコードと文字で送る (Linux のフロント)。</summary>
+    private static JsonElement EvdevKey(Front front, int code, char ch) =>
+        front.Event("KeyPressed", extra: $",\"key\":{{\"vk\":0,\"ch\":{(int)ch},\"physical\":{{\"type\":\"Evdev\",\"code\":{code}}}}}");
 
     [Fact]
-    public static void KanaInput_ReadsTheKanaOfThePhysicalKey()
+    public static void PhysicalKey_RomajiFollowsTheCharacter()
     {
-        // #2434: 記号の文字からはキーが決まらない (「\」は ¥ キーとろキーのどちらでも出る)。Shift+数字の記号も
-        foreach (var (os, t, at, semicolon, yen, ro, three) in new[]
-        {
-            ("Evdev", 20, 26, 39, 124, 89, 4),
-            ("Mac", 0x11, 0x21, 0x29, 0x5D, 0x5E, 0x14),
-            ("Windows", 0x14, 0x1A, 0x27, 0x7D, 0x73, 0x04),
-        })
-        {
-            var front = new Front();
-            front.Settings.InputStyle = InputStyle.Kana;
-            PhysicalKey(front, Physical(os, t), 't');
-            PhysicalKey(front, Physical(os, at), '@');
-            PhysicalKey(front, Physical(os, semicolon), ';');
-            PhysicalKey(front, Physical(os, yen), '\\');
-            PhysicalKey(front, Physical(os, ro), '\\');
-            PhysicalKey(front, Physical(os, three), '#', shift: true);
-            Assert.Equal("がれーろぁ", front.Composition["t1"], $"{os}\n{front.Trace}");
-        }
-    }
-
-    [Fact]
-    public static void KanaInput_UsesTheUSPositionsForJisKana()
-    {
-        foreach (var (os, t, left, f, right, grave, backslash, apostrophe, semicolon, equals, minus) in new[]
-        {
-            ("Evdev", 20, 26, 33, 27, 41, 43, 40, 39, 13, 12),
-            ("Mac", 0x11, 0x21, 0x03, 0x1E, 0x32, 0x2A, 0x27, 0x29, 0x18, 0x1B),
-            ("Windows", 0x14, 0x1A, 0x21, 0x1B, 0x29, 0x2B, 0x28, 0x27, 0x0D, 0x0C),
-        })
-        {
-            var front = new Front();
-            front.Settings.InputStyle = InputStyle.Kana;
-            void Press(int code, char ch, bool shift = false) => PhysicalKey(front, Physical(os, code), ch, shift);
-            Press(t, 't');
-            Press(left, '[');
-            Press(f, 'f');
-            Press(right, ']');
-            Press(grave, '`');
-            Press(backslash, '\\');
-            Press(apostrophe, '\'');
-            Press(semicolon, ';');
-            Press(equals, '=');
-            Press(minus, '-');
-            Press(minus, '_', shift: true);
-            Press(minus, '=', shift: true);
-            Assert.Equal("がぱろむけれへほーほ", front.Composition["t1"], $"{os}\n{front.Trace}");
-        }
-    }
-
-    [Fact]
-    public static void KanaInput_GravePositionDoesNotChangeShortcuts()
-    {
-        var front = new Front();
-        front.Settings.InputStyle = InputStyle.Kana;
-        front.Event("KeyPressed", extra: ",\"key\":{\"vk\":0,\"ch\":116}");
-        front.Event("KeyPressed", extra: ",\"key\":{\"vk\":0,\"ch\":96}");
-        Assert.Equal("かろ", front.Composition["t1"], front.Trace);
-        var shortcut = front.Event("KeyPressed", extra: ",\"key\":{\"vk\":0,\"ch\":96,\"alt\":true,\"physical\":{\"type\":\"Evdev\",\"code\":41}}");
-        Assert.True(!Consumed(shortcut) && front.Open, front.Trace);
-    }
-
-    [Fact]
-    public static void PhysicalKey_KanaFollowsThePositionAndRomajiFollowsTheCharacter()
-    {
-        // Dvorak の配列: S の位置のキーで o が入る
-        var kana = new Front();
-        kana.Settings.InputStyle = InputStyle.Kana;
-        PhysicalKey(kana, Physical("Evdev", 31), 'o');
-        Assert.Equal("と", kana.Composition["t1"], kana.Trace);
+        // Dvorak の配列: V・S の位置のキーで k・o が入る
         var romaji = new Front();
-        PhysicalKey(romaji, Physical("Evdev", 47), 'k');
-        PhysicalKey(romaji, Physical("Evdev", 31), 'o');
+        EvdevKey(romaji, 47, 'k');
+        EvdevKey(romaji, 31, 'o');
         Assert.Equal("こ", romaji.Composition["t1"], romaji.Trace);
-        // 中指NICOLA: 離したキーも位置で読む。Dvorak の D の位置は e、J の位置は h。D を押したまま J を先に離すと D+J の「お」
-        var middle = new Front();
-        middle.Settings.InputStyle = InputStyle.Kana;
-        middle.Settings.KanaLayout = KanaLayout.NakayubiNicola;
-        PhysicalKey(middle, Physical("Evdev", 32), 'e', releaseFollows: true);
-        PhysicalKey(middle, Physical("Evdev", 36), 'h', releaseFollows: true);
-        middle.Event("KeyReleased", extra: $",\"key\":{{\"vk\":{(int)'H'},\"physical\":{Physical("Evdev", 36)}}}");
-        middle.Event("KeyReleased", extra: $",\"key\":{{\"vk\":{(int)'E'},\"physical\":{Physical("Evdev", 32)}}}");
-        Assert.Equal("お", middle.Composition["t1"], middle.Trace);
-        // 英数状態で打った語を日本語に戻すときも、かなは位置で決める (Dvorak の k・a は QWERTY の v・a の位置)
-        var direct = new Front { ClassifyDirect = (letters, _, _) => letters == "ka" ? Verdict.Japanese : Verdict.Undecided };
-        direct.Settings.InputStyle = InputStyle.Kana;
-        direct.Settings.DirectModeAutoDetect = true;
-        direct.Event("AlphanumericModeSelected");
-        PhysicalKey(direct, Physical("Evdev", 47), 'k');
-        PhysicalKey(direct, Physical("Evdev", 30), 'a');
-        Assert.Equal("ひち", direct.Composition["t1"], direct.Trace);
     }
 
     [Fact]

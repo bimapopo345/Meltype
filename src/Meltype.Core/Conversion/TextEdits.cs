@@ -19,24 +19,6 @@ internal static class TextEdits
     /// <summary>キー以外から入った読み (選んだ候補の読みなど) を足す。</summary>
     public static CompositionTextState AppendReading(this CompositionTextState state, string kana) => kana.Aggregate(state, (s, c) => s.Add(new TypedKey.Reading(c)));
 
-    /// <summary>かな配列の打鍵 (打ち直すなら、前の文字を消してから足す)。単打は英語と判定できるようにする。シフトとの組み合わせは表示だけに使う。</summary>
-    public static CompositionTextState AppendKanaStroke(this CompositionTextState state, KanaStroke stroke, TextEnv env)
-    {
-        for (var i = 0; i < stroke.RemoveLast && !state.IsEmpty; i++) state = state.RemoveLast(env);
-        var (kana, keys) = (stroke.Kana, stroke.Keys);
-        if (kana is [var sound] && keys is [var key])
-        {
-            if (!stroke.Repeat) return state.Add(new TypedKey.Kana(key, sound));
-            // 長押しで増えたかなは、最初の打鍵も含めて英単語にはしない (W の長押し → かかか)。
-            var last = (state.Caret ?? state.Keys.Count) - 1;
-            if (last >= 0 && state.Keys[last] is TypedKey.Kana previous && previous.Key == key && previous.Value == sound)
-                state = state with { Keys = state.Keys.SetItem(last, new TypedKey.Reading(sound, keys)) };
-        }
-        for (var i = 0; i < kana.Length; i++)
-            state = state.Add(new TypedKey.Reading(kana[i], i == 0 ? keys : ""));
-        return state;
-    }
-
     private static CompositionTextState Add(this CompositionTextState state, TypedKey key) =>
         state.Caret is null ? state with { Keys = state.Keys.Add(key) } : state.WithBeforeCaret(state.BeforeCaret().Add(key));
 
@@ -162,15 +144,15 @@ internal static class TextEdits
     {
         kept = null;
         // 保護範囲 (メンション・URL・パス) の中は、1 音 (く・ら…) ではなく打った原文の 1 文字ずつ消す。
-        if (!text.KanaInput && (text.HasProtectedTail() || text.Pending.Length == 0 && text.Units.Count > 0 &&
-            text.ProtectedSpans().Any(span => span.End > text.Raw.Length - text.Units[^1].Raw.Length)))
+        if (text.HasProtectedTail() || text.Pending.Length == 0 && text.Units.Count > 0 &&
+            text.ProtectedSpans().Any(span => span.End > text.Raw.Length - text.Units[^1].Raw.Length))
             return 1;
         // 打ちかけの子音を 1 文字消す。後ろのキーを見て決めた単位 (ff の っ、nk の ん) は、残った原文を読み直すので決め直す
         // (ff + BackSpace + uronto が っうろんと、nk + BackSpace + a が んあ になっていた: issue #1636)
         if (text.Pending.Length > 0) return 1;
         if (text.Units.Count == 0) return 0;
         // 見えている最後の 1 音 (英字なら 1 文字) の分。単位 (nn|o・sha) とラティスの区切り (python|no・medals|ha) は揃うとは限らない。
-        var length = text.KanaInput ? text.Units[^1].Raw.Length : TailLength(text);
+        var length = TailLength(text);
         var left = text.Units.Count;
         for (var removed = 0; left > 0 && removed < length; left--) removed += text.Units[left - 1].Raw.Length;
         kept = left;
@@ -189,7 +171,7 @@ internal static class TextEdits
 
     /// <summary>打った文字の保護区間。</summary>
     public static IReadOnlyList<ProtectedSpan> ProtectedSpans(this CompositionTextState state) =>
-        TextSegments.ProtectedSpans(state.Options.KanaInput, state.TypedRaw, state.Options.SlashAtStart && state.Keys is [TypedKey.Letter { Char: '/' }, ..], state.Options.EnglishMentions);
+        TextSegments.ProtectedSpans(state.TypedRaw, state.Options.SlashAtStart && state.Keys is [TypedKey.Letter { Char: '/' }, ..], state.Options.EnglishMentions);
 
     /// <summary>打った文字の末尾が保護区間で終わっているか。</summary>
     public static bool HasProtectedTail(this CompositionTextState state) => state.ProtectedSpans() is [.., var last] && last.End == state.TypedRaw.Length;

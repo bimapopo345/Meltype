@@ -8,7 +8,7 @@ namespace Meltype.Input;
 
 /// <summary>
 /// 押した物理キーの、OS のキーコード。キーボード配列 (US・Dvorak など) に左右されない。
-/// かな配列・SKY 配列は、打った文字でなく物理キーの位置で引く (<see cref="JisPosition"/>)。
+/// SKY 配列は、打った文字でなく物理キーの位置で引く (<see cref="JisPosition"/>)。
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(Evdev), nameof(Evdev))]
@@ -29,7 +29,7 @@ public abstract record PhysicalKey
 
     /// <summary>
     /// 日本語 106/109 キーボードでその位置にあるキーの、Windows の仮想キーコード。
-    /// 文字を入力するキー (<see cref="JisKeys.Names"/>) でなければ null。
+    /// 文字を入力するキー (<see cref="JisKeys.Vks"/>) でなければ null。
     /// </summary>
     public int? JisPosition()
     {
@@ -44,10 +44,7 @@ public abstract record PhysicalKey
         return index >= 0 ? JisKeys.Vks[index] : null;
     }
 
-    /// <summary>US 配列などにある、1 の左のバッククォートの位置。JIS 配列では同じ位置に半角/全角キーがある。</summary>
-    internal bool IsGravePosition => this is Evdev { Code: 41 } or Mac { KeyCode: 0x32 } or Windows { Scan: 0x29, Extended: false };
-
-    // JisKeys.Names の順。evdev と Windows のスキャンコードは、¥ と ろ のほかは同じ値
+    // JisKeys.Vks の順。evdev と Windows のスキャンコードは、¥ と ろ のほかは同じ値
     private static readonly ImmutableArray<int> EvdevCodes =
     [
         2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 124,
@@ -77,10 +74,7 @@ public abstract record PhysicalKey
 /// <summary>日本語 106/109 キーボードの、文字を入力するキー。</summary>
 internal static class JisKeys
 {
-    /// <summary>刻印 (kana-layouts.txt の打つキーの書き方)。数字の段・Q の段・A の段・Z の段。\ は ¥ キー、_ は ろ キー。</summary>
-    public const string Names = "1234567890-^\\qwertyuiop@[asdfghjkl;:]zxcvbnm,./_";
-
-    /// <summary><see cref="Names"/> の順の、Windows の仮想キーコード。</summary>
+    /// <summary>Windows の仮想キーコード。数字の段・Q の段・A の段・Z の段の順。0xDC は ¥ キー、0xE2 は ろ キー。</summary>
     public static readonly ImmutableArray<int> Vks =
     [
         0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x30, 0xBD, 0xDE, 0xDC,

@@ -134,16 +134,11 @@ public static class BracketCandidateTests
     }
 
     [Fact]
-    public static void Brackets_FullWidthSettingAndKanaInputAreRespected()
+    public static void Brackets_FullWidthSettingIsRespected()
     {
         var full = new TypingHarness.Keyboard { Symbols = { ["()"] = "（）" } };
         full.Type("() ");
         Assert.Equal("（） ()", string.Join(" ", full.Host.View!.Candidates));
-        var kana = new TypingHarness.Keyboard { Kana = true };
-        kana.TypeKeys((0xDB, true), (0xDD, true));
-        kana.Press(VirtualKeys.Space);
-        Assert.Equal("「」", kana.Host.View!.Text);
-        Assert.Single(kana.Host.View.Clauses!);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ internal static class TypedSymbols
     private static readonly FrozenDictionary<char, char> AllOpeners = new Dictionary<char, char>(Openers) { ['['] = ']' }.ToFrozenDictionary();
 
     /// <summary>
-    /// typed は打った文字 (かな入力では空。打った記号の幅は日本語の中のまま)。openQuotes は入力の前で開いたままの引用符。
+    /// typed は打った文字。openQuotes は入力の前で開いたままの引用符。
     /// 組の片方が決まった形 (英語の区間の半角・変換で選び直した ＂ “ など) なら、もう片方の打った記号も同じ形にする。
     /// </summary>
     public static ComposedText Apply(ComposedText text, string typed, SymbolStyle style, OpenQuotes openQuotes)

@@ -28,7 +28,7 @@ internal sealed partial class TimeRangeConversion : IUtilityConversion
         }
 
         var raw = input.Text.Raw;
-        if (input.Text.KanaInput || input.Text.Mode != DisplayMode.Auto || Range().Match(raw) is not { Success: true } range) return null;
+        if (input.Text.Mode != DisplayMode.Auto || Range().Match(raw) is not { Success: true } range) return null;
         var start = UtilityConversions.Number(range.Groups["start"].Value.TrimEnd(':'));
         var from = UtilityConversions.Number(range.Groups["from"].Value);
         var end = UtilityConversions.Number(range.Groups["end"].Value.TrimEnd(':'));

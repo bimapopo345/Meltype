@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Conversion;
-using Meltype.Config;
 using Meltype.Detection;
 using Meltype.Input;
 
@@ -42,7 +41,7 @@ internal static class CompositionDirectInput
             env.Detector.Romaji.AnalyzeFragment(part) is { IsValid: true, Partial: "" })
         {
             var prefix = !judging.Word.Letters.Contains('-') && WordJudge.IsHyphenPrefix(part);
-            judging = AddKey(state, judging, env, '-', 0, key.TimeMs, sent: prefix, KeyStrokes.PassedChar(key));
+            judging = AddKey(state, judging, env, '-', key.TimeMs, sent: prefix, KeyStrokes.PassedChar(key));
             if (prefix) return true;
             Diagnostics.Log.Decision($"英数状態でローマ字を検知: {Diagnostics.Log.Text(judging.Word.Letters, env.Settings.LogTypedText)} (母音の後の長音)");
             SwitchToJapanese(state, judging, env);
@@ -54,16 +53,16 @@ internal static class CompositionDirectInput
     }
 
     internal static void Hold(CompositionState state, CompositionScene.Judging judging, CompositionEnv env, KeyPress key) =>
-        Decide(state, AddKey(state, judging, env, VirtualKeys.ToLetter(key.Vk), key.Position, key.TimeMs, sent: true, KeyStrokes.PassedChar(key)), env, final: false);
+        Decide(state, AddKey(state, judging, env, VirtualKeys.ToLetter(key.Vk), key.TimeMs, sent: true, KeyStrokes.PassedChar(key)), env, final: false);
 
     /// <summary>
     /// 判定中の語にキーを足す。sent なら、そのキーを判定を待たずにアプリへ送る。前は判定できるまで保留していたので、英単語 (can・game・today) は
     /// Space を押すまで画面に出ず、英数状態の入力が遅れて見えた。ローマ字と分かったら、送った分を BackSpace で消す。
     /// </summary>
-    internal static CompositionScene.Judging AddKey(CompositionState state, CompositionScene.Judging judging, CompositionEnv env, char letter, int position, long timeMs, bool sent, char? passedChar)
+    internal static CompositionScene.Judging AddKey(CompositionState state, CompositionScene.Judging judging, CompositionEnv env, char letter, long timeMs, bool sent, char? passedChar)
     {
         if (sent) CompositionOutput.PassCurrent(env);
-        var key = new JudgedKey(letter, position, sent ? passedChar ?? '\0' : null);
+        var key = new JudgedKey(letter, sent ? passedChar ?? '\0' : null);
         return CompositionLifecycle.UpdateJudging(state, judging.Word with { Keys = judging.Word.Keys.Add(key), LastKeyTime = timeMs });
     }
 
@@ -147,7 +146,7 @@ internal static class CompositionDirectInput
     private static bool CanWaitForRomaji(CompositionScene.Judging judging, CompositionEnv env, string part)
     {
         // 英単語の途中を拾い直した部分や、完成した英単語は通常の判定に任せる。
-        if (env.Settings.InputStyle != InputStyle.Romaji || part.Length != judging.Word.Keys.Count ||
+        if (part.Length != judging.Word.Keys.Count ||
             part.Length >= ScoreEngine.MaxPendingKeys || BuiltInWordChecker.Shared.IsWord(part) ||
             MatchingPrefix(judging, env) is not { } before) return false;
         if (before.Length > 0 && (char.IsAsciiLetterOrDigit(before[^1]) || before[^1] is '@' or '_')) return false;
@@ -188,21 +187,7 @@ internal static class CompositionDirectInput
         // 判定を待たずに送っていた英字を消して、変換ボックスに入れ直す。
         CompositionOutput.DeleteHeld(env, judging.Word.Sent);
         var input = CompositionLifecycle.BeginFromJudging(state, judging, env);
-        var text = input.Text;
-        // かな入力なら、判定と同じく設定のかな配列で打ち直す (#3081)。前置シフトの打ちかけは、次のキーに続けるので state に残す
-        var layout = new KanaLayoutEngine(env.Settings.KanaLayout);
-        foreach (var (c, position, _) in judging.Word.Keys)
-        {
-            if (!text.Options.KanaInput)
-            {
-                text = text.Append(c);
-                continue;
-            }
-            (layout, var stroke) = layout.Down(position, shift: false, time: 0);
-            text = stroke.Handled ? text.AppendKanaStroke(stroke, env) : text.Append(c);
-            (layout, _) = layout.Up(position);
-        }
-        if (text.Options.KanaInput) state.Keys = state.Keys with { KanaLayout = layout };
+        var text = judging.Word.Letters.Aggregate(input.Text, (t, c) => t.Append(c));
         CompositionLifecycle.UpdateInput(state, input, input with { Text = text });
     }
 

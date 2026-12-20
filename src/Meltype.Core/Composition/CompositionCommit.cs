@@ -106,7 +106,7 @@ internal static class CompositionCommit
     /// 文脈がない単独の語 (mine → みね) は、今までどおり確定時の判定に任せる (null)。
     /// </summary>
     private static string? ShownLettersInEnglishContext(CompositionInput input, CompositionEnv env, ComposedText text) =>
-        input.Text.Mode == DisplayMode.Auto && !input.Text.Options.KanaInput && env.Context().PrecedingEnglish == true && LiveConversion.CurrentDisplay(input.Text, env, final: false) is { Length: > 0 } shown &&
+        input.Text.Mode == DisplayMode.Auto && env.Context().PrecedingEnglish == true && LiveConversion.CurrentDisplay(input.Text, env, final: false) is { Length: > 0 } shown &&
         shown.All(char.IsAsciiLetter) && shown != text.Text && text.Text.Any(c => c > 0x7F) ? shown : null;
 
     /// <summary>確定した入力 (変換した文節 clauses。変換していなければ null) の学習。</summary>

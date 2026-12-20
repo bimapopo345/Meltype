@@ -86,12 +86,7 @@ public abstract record ImeEvent
         internal override T Match<T>(Cases<T> cases) => cases.KeyPressed(this);
     }
 
-    /// <summary>
-    /// キーを離した。送るのは次の 2 つだけ:
-    /// ImeCapture.AltKeys のあいだに KeyPressed で送った左右の Alt (Windows・Linux のフロント)。
-    /// ワークアラウンド: 親指シフトの同時打鍵のために、ImeCapture.KeyReleases のあいだに ImeKey.ReleaseFollows を付けて送ったキー
-    /// (送るのは Meltype キーボードだけで、ほかのフロントでは親指シフトの同時打鍵が効かない)。
-    /// </summary>
+    /// <summary>キーを離した。送るのは、ImeCapture.AltKeys のあいだに KeyPressed で送った左右の Alt だけ (Windows・Linux・Android のフロント)。</summary>
     public sealed record KeyReleased(ImeKeyRelease Key) : ImeEvent
     {
         internal override T Match<T>(Cases<T> cases) => cases.KeyReleased(this);
@@ -182,7 +177,7 @@ public sealed record ImeKey
 {
     public int Vk { get; init; }
     public int Ch { get; init; }
-    /// <summary>押した物理キー (OS が分かるフロントだけ)。無ければ、かな配列・SKY 配列は Vk の位置のキーとみなす。</summary>
+    /// <summary>押した物理キー (OS が分かるフロントだけ)。無ければ、SKY 配列は Vk の位置のキーとみなす。</summary>
     public PhysicalKey? Physical { get; init; }
     public bool Shift { get; init; }
     public bool Ctrl { get; init; }
@@ -195,14 +190,11 @@ public sealed record ImeKey
     public bool Repeat { get; init; }
     /// <summary>1 回のキーで入る文字が複数のスカラーのとき (結合文字・ZWJ の絵文字。Mac)、その文字列。Ch は 0。本体は未確定の内容を確定して、キーをアプリに通させる。</summary>
     public string? Text { get; init; }
-    /// <summary>ワークアラウンド (<see cref="ImeEvent.KeyReleased"/>): このキーを離したら KeyReleased を送る。false なら本体は押した直後に離したとみなす。</summary>
-    public bool ReleaseFollows { get; init; }
 }
 
 /// <summary>離したキー。</summary>
 /// <param name="Interrupted">離すまでのあいだに、ほかのキー (修飾キーを含む)・マウスのボタンを押していた (このキーより先に押していたものも含む)。</param>
-/// <param name="Physical">離した物理キー (押したときの <see cref="ImeKey.Physical"/> と同じもの)。</param>
-public sealed record ImeKeyRelease(int Vk, bool Interrupted = false, PhysicalKey? Physical = null);
+public sealed record ImeKeyRelease(int Vk, bool Interrupted = false);
 
 /// <summary>OS (・Windows のフロントが調べた) 入力欄の性質。JSON の名前はメンバー名のまま。知らない性質のある出来事は、警告をログに出して受け持たない。</summary>
 public enum ImeTrait
@@ -330,16 +322,9 @@ public sealed record ImeCapture
 {
     public bool PrintableAscii { get; init; }
     public string PrintableAsciiExcept { get; init; } = "";
-    /// <summary>
-    /// かな入力のキー (仮想キーコード)。Ctrl・Alt・Command を押さずに打ったら、文字によらず受け取る (Shift と一緒でも)。
-    /// かなは文字でなくキーの位置で決まり、ASCII の文字を出さないキーもある (JIS 配列の Shift+0 の を。PrintableAscii では受け取れない: #2703)。
-    /// </summary>
-    public IReadOnlyList<int> KanaKeys { get; init; } = [];
     public IReadOnlyList<ImeShortcut> Shortcuts { get; init; } = [];
     /// <summary>変換中に Ctrl と一緒に押しても変換ボックスで使うキー (設定「Control キーの割り当て」)。ほかの Ctrl・Alt・Win と一緒のキーは、確定してアプリに通す。</summary>
     public IReadOnlyList<ImeShortcut> CtrlKeysWhileComposing { get; init; } = [];
-    /// <summary>ワークアラウンド (<see cref="ImeEvent.KeyReleased"/>): 親指シフトのかな配列なので、送ったキーを離したことも受け取る。</summary>
-    public bool KeyReleases { get; init; }
     /// <summary>
     /// 左右の Alt (0xA4・0xA5) の押下を KeyPressed で、解放を KeyReleased で送る (設定「左 Alt で英数 / 右 Alt で日本語」。Windows・Linux のフロント)。
     /// 単独押しかは本体が決める (押下は consumed にならない)。

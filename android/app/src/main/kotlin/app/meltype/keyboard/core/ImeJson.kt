@@ -113,7 +113,7 @@ internal object ImeJson {
             JSONObject().apply {
                 put("vk", vk)
                 put("ch", ch)
-                // Android の KeyEvent.scanCode は Linux の evdev キーコードと一致する (JIS かな配列等の物理位置判定に使う)。
+                // Android の KeyEvent.scanCode は Linux の evdev キーコードと一致する (SKY 配列の物理位置判定に使う)。
                 if (scanCode > 0) {
                     put("physical", JSONObject().put("type", "Evdev").put("code", scanCode))
                 }

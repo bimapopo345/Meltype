@@ -54,10 +54,8 @@ internal static class ImeStates
         {
             PrintableAscii = !direct || detects,
             PrintableAsciiExcept = direct && directEnglishWord ? EnglishWordCharacters : "",
-            KanaKeys = japanese && settings.InputStyle == InputStyle.Kana ? JisKeys.Vks : [],
             Shortcuts = keys.Distinct().ToList(),
             CtrlKeysWhileComposing = composingControlKeys.Select(key => new ImeShortcut(key, (int)ShortcutModifiers.Control)).ToList(),
-            KeyReleases = settings.InputStyle == InputStyle.Kana && settings.KanaLayout is KanaLayout.Nicola or KanaLayout.NakayubiNicola or KanaLayout.Tron,
             AltKeys = settings.AltKeysSwitchKeyboard,
         };
     }

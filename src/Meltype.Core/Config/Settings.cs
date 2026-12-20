@@ -37,14 +37,6 @@ public enum RomajiTable
     [Description("AZIK")] Azik,
 }
 
-public enum InputStyle
-{
-    /// <summary>ローマ字入力。</summary>
-    [Description("ローマ字入力")] Romaji,
-    /// <summary>JIS かな入力。</summary>
-    [Description("かな入力 (JIS、α版)")] Kana,
-}
-
 /// <summary>変換ボックスの文字の大きさ。</summary>
 public enum CompositionSize
 {
@@ -218,10 +210,6 @@ public sealed class Settings
     [JsonConverter(typeof(InputModeJsonConverter))]
     public InputMode Mode { get; set; } = InputMode.Tsf;
 
-    [Category("入力方式"), DisplayName("入力方式")]
-    [JsonConverter(typeof(InputStyleJsonConverter))]
-    public InputStyle InputStyle { get; set; } = InputStyle.Romaji;
-
     [Category("入力方式"), DisplayName("ローマ字の配列"), Platforms(Platform.Windows),
      Description("Meltype キーボードのみ。")]
     public RomajiLayout RomajiLayout { get; set; } = RomajiLayout.Qwerty;
@@ -229,10 +217,6 @@ public sealed class Settings
     [Category("入力方式"), DisplayName("ローマ字の表"),
      Description("変更は再起動後に反映します。")]
     public RomajiTable RomajiTable { get; set; } = RomajiTable.Standard;
-
-    [Category("入力方式"), DisplayName("かな配列"), Platforms(Platform.Windows),
-     Description("Meltype キーボードのみ。")]
-    public KanaLayout KanaLayout { get; set; } = KanaLayout.Jis;
 
     [Category("英語 / 日本語の判定"), DisplayName("自動で判定する")]
     public bool AutoDetection { get; set; } = true;
@@ -721,10 +705,8 @@ public sealed class Settings
             ToggleShortcuts = valid;
         }
         ShortcutExclusions = excluded;
-        // 数値で書いた config.json の、今は無い番号 (消した IME 自動切替・両方を判定) は初期値にする
+        // 数値で書いた config.json の、今は無い番号 (消した IME 自動切替) は初期値にする
         if (!Enum.IsDefined(Mode)) Mode = InputMode.Tsf;
-        if (!Enum.IsDefined(InputStyle)) InputStyle = InputStyle.Romaji;
-        if (!Enum.IsDefined(KanaLayout)) KanaLayout = KanaLayout.Jis;
         if (!Enum.IsDefined(RomajiLayout)) RomajiLayout = RomajiLayout.Qwerty;
         if (!Enum.IsDefined(RomajiTable)) RomajiTable = RomajiTable.Standard;
         if (!Enum.IsDefined(KeyCount)) KeyCount = KeyCountMode.Off;

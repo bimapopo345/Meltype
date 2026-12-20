@@ -5,7 +5,7 @@ using Meltype.Input;
 
 namespace Meltype.Composition;
 
-/// <summary>押したキーの文字 (かな配列のかなも)。</summary>
+/// <summary>押したキーの文字。</summary>
 internal static class KeyStrokes
 {
     /// <summary>そのキーで入力する文字 (記号・数字を含む)。文字を生まないキーなら null。</summary>

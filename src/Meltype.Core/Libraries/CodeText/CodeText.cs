@@ -277,11 +277,10 @@ internal static class CodeText
     /// <summary>
     /// 行コメントの // にすぐ続けて打った記号 c か (C# の ///、Rust の //!、区切りの //---- //==== //****)。
     /// コメントの記号の一部なので、日本語の記号にしない。ほかの記号・英数字・日本語・空白を打ったら本文。
-    /// kana はかな入力か。記号のキーもかな (; は れ、- は ほ) を打つので、/// の / だけを記号とする。
     /// </summary>
-    public static bool ContinuesSlashCommentMarker(string before, char c, bool kana)
+    public static bool ContinuesSlashCommentMarker(string before, char c)
     {
-        if (!IsSlashCommentMarker(c) || kana && c != '/') return false;
+        if (!IsSlashCommentMarker(c)) return false;
         var start = before.Length;
         while (start > 0 && IsSlashCommentMarker(before[start - 1])) start--;
         return StartsWith(before, start, "//");

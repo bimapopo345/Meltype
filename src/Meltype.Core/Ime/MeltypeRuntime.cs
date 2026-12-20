@@ -88,7 +88,7 @@ public sealed class MeltypeRuntime : IDisposable
         // dictionaries/ に置いた macOS の「ユーザ辞書」の .plist も読む (#40)
         UserDictionary = new UserDictionary(Path.Combine(dataDirectory, "userdict.txt"), importDirectory: _userDirectory);
         SnippetMigration.Run(Path.Combine(dataDirectory, "snippets.json"), UserDictionary);
-        _directEngine = new(() => ScoreEngine.CreateDefault(() => Settings.Current, _userDirectory));
+        _directEngine = new(() => ScoreEngine.CreateDefault(Settings.Current.RomajiTable, _userDirectory));
         if (nowPlaying) _nowPlaying = NowPlayingSource.Create(() => Settings.Current.NowPlayingCandidates);
         _settingsCheck = _time.CreateTimer(_ =>
         {
@@ -350,16 +350,13 @@ public sealed class MeltypeRuntime : IDisposable
         });
     }
 
-    private static DetectionResult Evaluate(ScoreEngine engine, string letters, bool final, Settings settings) =>
-        engine.Evaluate(new DetectionInput(letters, letters.Select(c => (int)char.ToUpperInvariant(c)).ToArray(), final), settings);
-
     /// <summary>英数状態で打ち始めた英字 (letters) がローマ字 (日本語) かを判定する。final は、もう続きが無いか。</summary>
     public Verdict ClassifyDirect(string letters, bool final, Settings settings) => ClassifyDirect(_directEngine.Value, letters, final, settings);
 
     /// <summary><see cref="ClassifyDirect(string, bool, Settings)"/> を、判定器 engine で行う (テストは辞書を読み直さずに共有の判定器で行う)。</summary>
     internal static Verdict ClassifyDirect(ScoreEngine engine, string letters, bool final, Settings settings)
     {
-        var result = Evaluate(engine, letters, final, settings);
+        var result = engine.Evaluate(new DetectionInput(letters, final));
         // 同梱の辞書にない英単語 (debate, potato) はローマ字としても読めるので、よく使う英単語の一覧の語なら日本語にしない。
         if (result.Verdict == Verdict.Japanese && letters.Length >= 4 && BuiltInWordChecker.Shared.IsWord(letters.ToLowerInvariant()))
         {

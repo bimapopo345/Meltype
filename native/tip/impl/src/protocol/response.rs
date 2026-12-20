@@ -68,13 +68,12 @@ pub enum LanguageMode {
     Alphanumeric,
 }
 
-/// ImeCapture。altKeys・keyReleases は Meltype.exe (TipServer) が使う
+/// ImeCapture。altKeys は Meltype.exe (TipServer) が使う
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Capture {
     pub printable_ascii: bool,
     pub printable_ascii_except: String,
-    pub kana_keys: Vec<u8>,
     pub shortcuts: Vec<Shortcut>,
     pub ctrl_keys_while_composing: Vec<Shortcut>,
 }

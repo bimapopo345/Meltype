@@ -31,7 +31,7 @@ internal static class Sentences
     /// 打ったもの全体が、ユーザー辞書に登録した半角の読み (ast・;ty・pr-template) か。登録していない記号入りの打鍵 (a;b) はふつうに変換する。
     /// </summary>
     internal static bool HasRegisteredReading(CompositionTextState text, ConversionEnv env) =>
-        !text.Options.KanaInput && text.Mode == DisplayMode.Auto && TypedText.Of(text, env).Raw is { Length: >= 2 } raw && raw.All(c => c is > ' ' and <= '~') &&
+        text.Mode == DisplayMode.Auto && TypedText.Of(text, env).Raw is { Length: >= 2 } raw && raw.All(c => c is > ' ' and <= '~') &&
         env.Sources.UserDictionary?.Lookup(raw.ToLowerInvariant()) is { Count: > 0 };
 
     /// <summary>ローマ字のまま入った文か (英字を含み、半角の英数字・記号・空白だけ)。</summary>

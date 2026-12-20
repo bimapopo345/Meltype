@@ -46,7 +46,7 @@ public sealed record CompositionView(
 
 /// <summary>
 /// キーを 1 つ押した。Ch は入力する文字 (キーボード配列は OS 側で解決済み。文字を生まないキーなら null)。
-/// Position は押した物理キーの位置で、日本語 106/109 キーボードでその位置にあるキーの仮想キーコード。かな配列・SKY 配列は Position で、ほかは Vk・Ch で決める。
+/// Position は押した物理キーの位置で、日本語 106/109 キーボードでその位置にあるキーの仮想キーコード。SKY 配列は Position で、ほかは Vk・Ch で決める。
 /// </summary>
 internal readonly record struct KeyPress(int Vk, int Position, char? Ch, bool Shift, bool Control, bool Alt, bool Command, long TimeMs)
 {

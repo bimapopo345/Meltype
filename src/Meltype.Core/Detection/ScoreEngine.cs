@@ -2,8 +2,6 @@
 // Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Config;
-using Meltype.Input;
-using Meltype.Libraries.Lexicon;
 
 namespace Meltype.Detection;
 
@@ -23,38 +21,26 @@ internal sealed class ScoreEngine
     internal const int JapaneseThreshold = 4;
 
     private readonly RomajiDetector _romaji;
-    private readonly KanaDetector _kana;
     private readonly EnglishDetector _english;
     private readonly DictionaryDetector _dictionary;
-    private readonly Func<Settings> _settings;
 
-    public ScoreEngine(
-        RomajiDetector romaji,
-        KanaDetector kana,
-        EnglishDetector english,
-        DictionaryDetector dictionary,
-        Func<Settings> settings)
+    public ScoreEngine(RomajiDetector romaji, EnglishDetector english, DictionaryDetector dictionary)
     {
         _romaji = romaji;
-        _kana = kana;
         _english = english;
         _dictionary = dictionary;
-        _settings = settings;
     }
 
     /// <summary>組み込み辞書 (+ ユーザー辞書) から一式を組み立てる。</summary>
-    public static ScoreEngine CreateDefault(Func<Settings> settings, string? userDictionaryDirectory = null)
+    public static ScoreEngine CreateDefault(RomajiTable romajiTable = RomajiTable.Standard, string? userDictionaryDirectory = null)
     {
-        var parts = DetectorParts.Load(userDictionaryDirectory, settings().RomajiTable);
-        return new ScoreEngine(parts.Romaji, parts.Kana, parts.English, parts.Dictionary.Value, settings);
+        var parts = DetectorParts.Load(userDictionaryDirectory, romajiTable);
+        return new ScoreEngine(parts.Romaji, parts.English, parts.Dictionary.Value);
     }
 
     public RomajiDetector Romaji => _romaji;
 
-    public DetectionResult Evaluate(DetectionInput input) => Evaluate(input, _settings());
-
-    /// <summary>呼び出し側が渡した設定で判定する。</summary>
-    public DetectionResult Evaluate(DetectionInput input, Settings settings)
+    public DetectionResult Evaluate(DetectionInput input)
     {
         const int threshold = JapaneseThreshold;
         // c 行 (ca / cu / co = か く こ) は k に読み替えてローマ字・日本語の辞書で調べる (fucarete = fukarete)。英語の判定は打ったまま。
@@ -67,30 +53,21 @@ internal sealed class ScoreEngine
             return Result(input.IsFinal ? Verdict.Unknown : Verdict.Undecided, letters, contributions, "入力なし");
         }
 
-        var useRomaji = settings.InputStyle != InputStyle.Kana;
-        var useKana = settings.InputStyle != InputStyle.Romaji;
-
-        // ローマ字専用では l/q/v/x を一文字で英語とする。かな入力を有効にした設定では、Q/X/V/L はかなキーとして判定する。
-        if (useRomaji && !useKana && letters.Length == 1 && letters is "l" or "q" or "v" or "x")
+        // l/q/v/x は一文字で英語とする。
+        if (letters.Length == 1 && letters is "l" or "q" or "v" or "x")
         {
             return Result(Verdict.English, letters, contributions, "明らかな英字キー");
         }
 
-        var (romajiValid, japaneseDictionaryPrefix) = useRomaji ? EvaluateRomaji(letters, original, useKana, contributions) : (false, false);
-
-        var kanaPlausible = false;
-        if (useKana)
-        {
-            kanaPlausible = _kana.Evaluate(KanaLayoutEngine.Read(settings.KanaLayout, input.Keys), contributions);
-        }
+        var (romajiValid, japaneseDictionaryPrefix) = EvaluateRomaji(letters, original, contributions);
 
         _english.Evaluate(original, contributions);
 
         var japanese = contributions.Sum(c => c.Japanese);
         var english = contributions.Sum(c => c.English);
 
-        // どの入力方式としても日本語になり得ないなら、この時点で英語と確定して保留をやめる。
-        if (!romajiValid && !kanaPlausible)
+        // ローマ字として日本語になり得ないなら、この時点で英語と確定して保留をやめる。
+        if (!romajiValid)
         {
             return Result(Verdict.English, letters, contributions, "日本語の入力として成立しない");
         }
@@ -106,7 +83,7 @@ internal sealed class ScoreEngine
         // (4 文字になれば日本語の辞書で調べられる)。
         var particleThenMore = romajiValid && !input.IsFinal && DictionaryDetector.StartsWithParticle(letters) is { } particle &&
             letters.Length - particle.Length is > 0 and < 4;
-        if (english >= 3 && japanese < threshold && !japaneseDictionaryPrefix && !particleThenMore && !(useKana && kanaPlausible) && letters.Length >= 2)
+        if (english >= 3 && japanese < threshold && !japaneseDictionaryPrefix && !particleThenMore && letters.Length >= 2)
         {
             return Result(Verdict.English, letters, contributions, "英語の語と一致");
         }
@@ -122,12 +99,12 @@ internal sealed class ScoreEngine
     }
 
     /// <summary>ローマ字として読んだときの根拠を contributions に足す。Valid はローマ字として読めるか、DictionaryPrefix は日本語の辞書の語の頭か。</summary>
-    private (bool Valid, bool DictionaryPrefix) EvaluateRomaji(string letters, string original, bool useKana, List<Contribution> contributions)
+    private (bool Valid, bool DictionaryPrefix) EvaluateRomaji(string letters, string original, List<Contribution> contributions)
     {
         var analysis = _romaji.Analyze(letters);
         if (!analysis.IsValid)
         {
-            contributions.Add(new Contribution("Romaji", 0, useKana ? 0 : 5, analysis.InvalidReason ?? "ローマ字として成立しない"));
+            contributions.Add(new Contribution("Romaji", 0, 5, analysis.InvalidReason ?? "ローマ字として成立しない"));
             return (false, false);
         }
         if (analysis.StrongYouon > 0) contributions.Add(new Contribution("Romaji", 3, 0, "日本語特有の拗音 (kya/ryo …)"));

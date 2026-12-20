@@ -24,7 +24,7 @@ internal sealed partial class PitchConversion : IUtilityConversion
     private static readonly ImmutableArray<string> Names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
     public UtilityCandidates? Convert(UtilityInput input) =>
-        input.Text.KanaInput ? null : Candidate(input.Text.Raw) is { } candidate ? new([candidate], UtilityPlacement.Append) { Learnable = true } : null;
+        Candidate(input.Text.Raw) is { } candidate ? new([candidate], UtilityPlacement.Append) { Learnable = true } : null;
 
     /// <summary>周波数か音名でなければ null。全角の英数字も受け付ける。</summary>
     internal static string? Candidate(string raw)

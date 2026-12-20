@@ -184,24 +184,6 @@ const dictionaries: Record<string, Config> = {
     ]),
     keysOf: (line) => [[line.split("\t")[0]!, line]],
   },
-  // 配列<Tab>打つキー<Tab>かな (かな配列の表)。打つキーは刻印の 1 文字・L・R を空白 (並び) か + (同時) でつなぐ。S+ は Shift を押しながら打つ 1 キー
-  "kana-layouts.txt": {
-    format: tabbed(3, 3, ([layout, keys, kana]) => [
-      /^[A-Z][A-Za-z0-9]+$/.test(layout)
-        ? null
-        : `配列「${layout}」が KanaLayout の名前でない`,
-      /^(S\+[1-90\-^\\a-z@[;:\],./_]|([1-90\-^\\a-z@[;:\],./_LR])([ +][1-90\-^\\a-z@[;:\],./_LR])*)$/.test(
-        keys,
-      )
-        ? null
-        : `打つキー「${keys}」の書き方が違う`,
-      kana.length > 0 ? null : "かなが空",
-    ]),
-    keysOf: (line) => {
-      const [layout, keys] = line.split("\t");
-      return [[`${layout}\t${keys}`, line]];
-    },
-  },
   // 読み<Tab>語句<Tab>出し始める読み (予測変換の定型句)。出し始める読みは、読みの打ちかけ
   "greetings.txt": {
     format: tabbed(3, 3, ([reading, , start]) => [

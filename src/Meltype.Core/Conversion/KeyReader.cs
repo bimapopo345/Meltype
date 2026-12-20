@@ -27,7 +27,6 @@ internal sealed class TextReading(CompositionTextState state)
     public int KeptUnits { get; set; }
 
     public DisplayMode Mode => State.Mode;
-    public bool KanaInput => State.Options.KanaInput;
     public bool SlashAtStart => State.Options.SlashAtStart;
 
     public TextReading Clone(CompositionTextState state)
@@ -54,20 +53,17 @@ internal static class KeyReader
         return reading;
     }
 
-    /// <summary>
-    /// かな入力の 1 キー。raw はそのキーの英字 (英単語の判定と、英語として見せるときに使う)。
-    /// 濁点・半濁点は直前のかなに付ける (か + ゛ → が)。
-    /// </summary>
-    public static void ReadKana(TextReading state, char raw, char kana)
+    /// <summary>キー以外から入った読みの 1 文字。濁点・半濁点は直前のかなに付ける (か + ゛ → が)。</summary>
+    public static void ReadReading(TextReading state, char kana)
     {
         if (kana is '゛' or '゜' && state.Units.Count > 0 && state.Units[^1].Kana.Length == 1 &&
             KanaChars.Combine(state.Units[^1].Kana[0], kana) is { } combined)
         {
             var last = state.Units[^1];
-            state.Units[^1] = new CompositionUnit(combined.ToString(), last.Raw + raw);
+            state.Units[^1] = new CompositionUnit(combined.ToString(), last.Raw + kana);
             return;
         }
-        state.Units.Add(new CompositionUnit(kana.ToString(), raw.ToString()));
+        state.Units.Add(new CompositionUnit(kana.ToString(), kana.ToString()));
     }
 
     public static void ReadKept(TextReading state, TextEnv env, char raw, string kana)
@@ -142,7 +138,7 @@ internal static class KeyReader
 
     private static void ReadSymbolOrDigit(TextReading state, TextEnv env, char c)
     {
-        if (!state.KanaInput && c is ';' or ':' && env.Detector.Romaji.CustomSymbol(c.ToString()) is { } mapped)
+        if (c is ';' or ':' && env.Detector.Romaji.CustomSymbol(c.ToString()) is { } mapped)
         {
             ReadKept(state, env, c, mapped);
             return;
@@ -194,9 +190,9 @@ internal static class KeyReader
         for (var i = 0; i < state.Units.Count; i++)
         {
             if (state.Units[i] is not { Raw: "-", Kana: "ー" or "-" } hyphen) continue;
-            // すぐ後ろに打ったのが英数字 (かな入力のかなのキーは除く)
+            // すぐ後ろに打ったのが英数字
             var next = i + 1 < state.Units.Count
-                ? state.Units[i + 1] is { Raw: [var c, ..] } unit && (!state.KanaInput || unit.Kana == unit.Raw) ? c : (char?)null
+                ? state.Units[i + 1] is { Raw: [var c, ..] } ? c : (char?)null
                 : state.Pending.Length > 0 ? state.Pending[0] : null;
             var joins = i > 0 && state.Units[i - 1].Raw is [.., var before] && char.IsAsciiLetterOrDigit(before) &&
                 next is { } after && char.IsAsciiLetterOrDigit(after) && TypedMarks.JoinsName(state.Units, i, env);
@@ -225,7 +221,7 @@ internal static class KeyReader
     /// </summary>
     private static void KeepLaughter(TextReading state, TextEnv env)
     {
-        if (state.KanaInput || state.Mode != DisplayMode.Auto) return;
+        if (state.Mode != DisplayMode.Auto) return;
         // 後ろの英字の並びから順に見る (前を入れ替えると後ろの位置がずれるので)
         var end = state.Units.Count;
         var withPending = state.Pending.Length > 0;

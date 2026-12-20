@@ -296,12 +296,12 @@ internal static class TypingKeys
     /// </summary>
     private static bool StartsConversionDespiteEnglish(CompositionTextState text, CompositionEnv env) =>
         Sentences.HasRegisteredReading(text, env) ||
-        (!text.Options.KanaInput && text.Mode == DisplayMode.Auto && UtilityConversions.Parse(TypedText.Of(text, env).Raw, env.Settings) is not null);
+        (text.Mode == DisplayMode.Auto && UtilityConversions.Parse(TypedText.Of(text, env).Raw, env.Settings) is not null);
 
     /// <summary>Esc で戻した読み。← → で直せないときは null。</summary>
     private static CompositionTextState? EditableReading(CompositionScene.WithInput scene)
     {
-        if (scene is not CompositionScene.Typing { Input: { Learning.EscReverted: true, Reconversion: null, Text: { Options.KanaInput: false } text } }) return null;
+        if (scene is not CompositionScene.Typing { Input: { Learning.EscReverted: true, Reconversion: null, Text: var text } }) return null;
         return text.Mode switch
         {
             DisplayMode.Hiragana => text,

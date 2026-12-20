@@ -66,7 +66,6 @@ internal sealed class TypedText
     public DisplayMode Mode => State.Mode;
     public LetterCase Case => State.Case;
     public bool SuggestionAccepted => State.SuggestionAccepted;
-    public bool KanaInput => State.Options.KanaInput;
     public bool EnglishMentions => State.Options.EnglishMentions;
     public bool SlashAtStart => State.Options.SlashAtStart;
     public SymbolStyle Symbols => State.Options.Symbols;
@@ -85,12 +84,9 @@ internal sealed class TypedText
 
     /// <summary>数字だけ (と . , : - /) の入力か。数字は半角のまま、読点で終わらなければ Space で確定して空白を入れる (英語と同じ扱い)。</summary>
     public bool IsNumeric =>
-        !KanaInput && Pending.Length == 0 && Units.Count > 0 && Units.Any(u => u.Raw.Any(char.IsAsciiDigit)) &&
+        Pending.Length == 0 && Units.Count > 0 && Units.Any(u => u.Raw.Any(char.IsAsciiDigit)) &&
         Units.All(u => u.Raw.All(c => char.IsAsciiDigit(c) || c is '.' or ',' or ':' or '-' or '/'));
 
     /// <summary>水平線・front matter の区切り (3 個以上の -) だけの入力か。打った半角のまま表示・確定する。</summary>
-    public bool IsHorizontalRule => !KanaInput && Raw.Length >= 3 && Raw.All(c => c == '-');
-
-    /// <summary>表記の規則が見る打った文字。かな入力では、打ったキーの英字・記号は入力した文字でないので空。</summary>
-    public string TypedForNotation => KanaInput ? "" : Raw;
+    public bool IsHorizontalRule => Raw.Length >= 3 && Raw.All(c => c == '-');
 }

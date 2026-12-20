@@ -25,7 +25,7 @@ internal interface IUtilityConversion
 
 /// <summary>
 /// 変換を始めたときの入力。Reading は入力の全体が日本語の区間 1 つのときの読み (それ以外は null)。
-/// 打った英字は Text.Raw (かな入力では物理キーの表記)。Direct は英数 (Composition の CompositionState.Direct) か。
+/// 打った英字は Text.Raw。Direct は英数 (Composition の CompositionState.Direct) か。
 /// </summary>
 internal sealed record UtilityInput(TypedText Text, string? Reading, bool Direct, UtilityContext Context);
 

@@ -44,9 +44,6 @@ internal abstract class RemovedChoiceJsonConverter<T>(string removed, T replacem
 /// <summary>動作モードの IME 自動切替 (消した) は、初期値の Meltype IME として読む (使えない PC では Meltype キーボードで動かす)。</summary>
 internal sealed class InputModeJsonConverter() : RemovedChoiceJsonConverter<InputMode>("AutoSwitch", InputMode.Tsf);
 
-/// <summary>入力方式の「両方を判定」(IME 自動切替でしか効かなかったので消した) は、ローマ字入力として読む。</summary>
-internal sealed class InputStyleJsonConverter() : RemovedChoiceJsonConverter<InputStyle>("Both", InputStyle.Romaji);
-
 /// <summary>変換ボックスの色の「カスタム」(利用者が決めた背景と文字の色。消した) は、既定のダークとして読む。</summary>
 internal sealed class CompositionThemeJsonConverter() : RemovedChoiceJsonConverter<CompositionTheme>("Custom", CompositionTheme.Dark);
 

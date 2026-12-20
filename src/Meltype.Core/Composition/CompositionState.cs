@@ -6,7 +6,6 @@ using Meltype.Detection;
 using Meltype.Dictionary;
 using Meltype.Conversion;
 using Meltype.Conversion.Engines;
-using Meltype.Input;
 using Meltype.Learning;
 using Meltype.Notation;
 using Meltype.Rewriting;
@@ -45,9 +44,6 @@ internal sealed record CompositionEnv(CompositionDetector Detector, ConversionSe
     /// </summary>
     public Func<string, bool, Verdict>? ClassifyDirect { get; init; }
 
-    /// <summary>文字に使わずに離した親指キーの、もとの働き (変換・無変換) をしているか。かな配列を通さない。</summary>
-    public bool BypassKanaLayout { get; init; }
-
     /// <summary>フロントが送ってきた、キャレットの前の確定済みの文字 (この出来事の前のもの。読めなければ null)。</summary>
     public string? Before { get; init; }
 
@@ -65,34 +61,6 @@ internal sealed record CompositionEnv(CompositionDetector Detector, ConversionSe
 
     /// <summary>漢字かな交じりの文の読み (再変換)。分からなければ null。</summary>
     public Func<string, string?> ReadingOf { get; init; } = _ => null;
-}
-
-/// <summary>
-/// 物理キーの層 (出来事をまたいで残す)。KanaLayout はかな配列 (JIS かな以外。設定が変わったら作り直す) の打鍵、
-/// Pressed は押したキー (離したことを受け取るまで。親指シフトの親指キーを、文字に使わずに離したかを見る)、
-/// LastPress は最後に押したキー (文字に使わずに離した親指キーのもとの働きは、このキーの修飾キーで処理する)。
-/// </summary>
-internal sealed record KeyLayer(KanaLayoutEngine KanaLayout, ImmutableHashSet<int> Pressed, KeyPress LastPress)
-{
-    public static readonly KeyLayer Initial = new(new KanaLayoutEngine(Input.KanaLayout.Jis), [], default);
-
-    /// <summary>親指キーを押したままか。離したことを受け取るまで、変換ボックスが空でもキーを受け取り続ける (文頭で親指キーだけを押したとき)。</summary>
-    public bool Holding => KanaLayout.ThumbHeld;
-
-    /// <summary>かな配列の前置シフトの打ちかけを忘れたもの。</summary>
-    public KeyLayer WithoutPending() => this with { KanaLayout = KanaLayout.WithoutPending() };
-
-    /// <summary>キーを押した (受け取らなかったキーも、修飾キーは覚える)。captured なら、離したことを受け取るまで押したキーに入れる。</summary>
-    public KeyLayer Press(KeyPress key, bool captured) => this with { LastPress = key, Pressed = captured ? Pressed.Add(key.Vk) : Pressed };
-
-    /// <summary>キーを離した。Pressed は、そのキーを押したことを受け取っていたか。</summary>
-    public (KeyLayer Keys, bool Pressed) Release(int vk) => (this with { Pressed = Pressed.Remove(vk) }, Pressed.Contains(vk));
-
-    /// <summary>かな配列を layout にしたもの (変わったら打ちかけを捨てて作り直す)。</summary>
-    public KeyLayer WithLayout(Input.KanaLayout layout) => KanaLayout.Layout == layout ? this : this with { KanaLayout = new KanaLayoutEngine(layout) };
-
-    /// <summary>出来事の最後。キーを受け取り続けていなければ (captured でも <see cref="Holding"/> でもなければ)、押したキーを忘れる。</summary>
-    public KeyLayer AfterEvent(bool captured) => captured || Holding ? this : this with { Pressed = [] };
 }
 
 internal enum ConversionTrigger { Other, Space, Tab }
@@ -256,9 +224,6 @@ internal sealed class CompositionState
 
     /// <summary>英数 (直接入力) か。入力中なら、入力が終わったときに英数に戻るか (英数で再変換した・入力中に OS が IME を閉じた・ゲームに移った)。</summary>
     public bool Direct;
-
-    /// <summary>物理キーの層。</summary>
-    public KeyLayer Keys = KeyLayer.Initial;
 
     /// <summary>直前の確定 (出来事をまたいで残す)。</summary>
     public OwnCommit? Last;

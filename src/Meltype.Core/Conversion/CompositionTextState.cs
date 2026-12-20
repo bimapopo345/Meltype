@@ -19,8 +19,6 @@ internal abstract record TypedKey
 
     public abstract char Raw { get; }
 
-    public virtual string KeyLabel => Raw.ToString();
-
     /// <summary>この要素を、前の要素までの読み reading に足す。</summary>
     internal abstract void ReadInto(TextReading reading, TextEnv env);
 
@@ -29,13 +27,6 @@ internal abstract record TypedKey
     {
         public override char Raw => Char;
         internal override void ReadInto(TextReading reading, TextEnv env) => KeyReader.ReadLetter(reading, env, Char);
-    }
-
-    /// <summary>かな入力 (JIS) のキー。Key は打ったキーの英字・記号。</summary>
-    public sealed record Kana(char Key, char Value) : TypedKey
-    {
-        public override char Raw => Key;
-        internal override void ReadInto(TextReading reading, TextEnv env) => KeyReader.ReadKana(reading, Key, Value);
     }
 
     /// <summary>
@@ -54,12 +45,11 @@ internal abstract record TypedKey
         internal override void ReadInto(TextReading reading, TextEnv env) => reading.Units[^1] = reading.Units[^1] with { Raw = reading.Units[^1].Raw + Key };
     }
 
-    /// <summary>キー以外から入った読み (選んだ候補の読み・再変換・NICOLA・打ち直した文節・もしかしての修正)。</summary>
-    public sealed record Reading(char Value, string? PhysicalKeys = null) : TypedKey
+    /// <summary>キー以外から入った読み (選んだ候補の読み・再変換・打ち直した文節・もしかしての修正)。</summary>
+    public sealed record Reading(char Value) : TypedKey
     {
         public override char Raw => Value;
-        public override string KeyLabel => PhysicalKeys ?? base.KeyLabel;
-        internal override void ReadInto(TextReading reading, TextEnv env) => KeyReader.ReadKana(reading, Value, Value);
+        internal override void ReadInto(TextReading reading, TextEnv env) => KeyReader.ReadReading(reading, Value);
     }
 }
 
@@ -100,9 +90,6 @@ internal sealed record CompositionTextState
     /// <summary>打った文字そのもの。</summary>
     public string TypedRaw => string.Concat(Keys.Take(Caret ?? Keys.Count).Select(k => k.Raw));
 
-    /// <summary>かな配列で押したキーを表示する。シフトの組み合わせは、読みの先頭の要素にまとめて持つ。</summary>
-    public string KanaKeyLabels => string.Concat(Keys.Take(Caret ?? Keys.Count).Select(k => k.KeyLabel));
-
     /// <summary>カーソルより後ろに読みがある (読みの途中を直している)。</summary>
     public bool HasTail => Caret is { } caret && caret < Keys.Count;
 
@@ -111,19 +98,19 @@ internal sealed record CompositionTextState
 
     /// <summary>Markdown 記法の記号だけ (- > * + # ## …) の入力か。Space で、半角の記号と空白で確定する。</summary>
     public bool IsMarkdownMarker =>
-        !Options.KanaInput && !IsEmpty &&
+        !IsEmpty &&
         (TypedRaw is "-" or ">" or "*" or "+" || (TypedRaw.Length <= 6 && TypedRaw.All(c => c == '#')));  // 見出しは 6 段まで
 }
 
 /// <summary>
 /// 入力を始めたときに設定・入力欄から決める、打ったものの読み方。入力の間は変えない。
-/// KanaInput はかな入力 (JIS) か。EnglishMentions はメンション (@kuraido) を英字のまま守るか (設定「@ の後ろを英語にする」。false なら @ の後ろのローマ字も日本語にする)。
+/// EnglishMentions はメンション (@kuraido) を英字のまま守るか (設定「@ の後ろを英語にする」。false なら @ の後ろのローマ字も日本語にする)。
 /// SlashAtStart は打ち始めの / を中黒 (・) にするか (文章の入力欄で打ち始めた。入力の間は変えないので、BackSpace で原文を打ち直しても同じ結果になる)。
 /// Symbols は設定「記号の形」。OpenQuotes は入力を始めたときにキャレットの前で開いたままの引用符。
 /// </summary>
-internal sealed record InputOptions(bool KanaInput, bool EnglishMentions, bool SlashAtStart, SymbolStyle Symbols, OpenQuotes OpenQuotes)
+internal sealed record InputOptions(bool EnglishMentions, bool SlashAtStart, SymbolStyle Symbols, OpenQuotes OpenQuotes)
 {
-    public static readonly InputOptions Default = new(false, true, false, SymbolStyle.Auto, OpenQuotes.None);
+    public static readonly InputOptions Default = new(true, false, SymbolStyle.Auto, OpenQuotes.None);
 }
 
 /// <summary>

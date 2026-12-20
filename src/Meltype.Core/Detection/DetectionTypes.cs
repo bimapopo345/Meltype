@@ -13,11 +13,8 @@ public enum Verdict
     Unknown,
 }
 
-/// <summary>
-/// 判定対象。Letters は打鍵を英小文字に直したもの (英字以外のキーは '#')、
-/// Keys は押したキーの位置 (JIS キーボードの仮想キーコード。設定のかな配列で読んで、かな入力として判定する)。
-/// </summary>
-internal sealed record DetectionInput(string Letters, IReadOnlyList<int> Keys, bool IsFinal);
+/// <summary>判定対象。Letters は打鍵を英小文字に直したもの (英字以外のキーは '#')。</summary>
+internal sealed record DetectionInput(string Letters, bool IsFinal);
 
 /// <summary>各 Detector の加点。1 つの判定器が直接 Japanese/English を決めることはない (設計書 §12)。</summary>
 public readonly record struct Contribution(string Source, int Japanese, int English, string Reason)

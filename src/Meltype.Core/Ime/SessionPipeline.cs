@@ -20,7 +20,7 @@ internal sealed record Turn<TCore>(ImeEvent Event, TCore Core)
 }
 
 /// <summary>
-/// 押したキーを正規化したもの。Key は CapsLock を反映したキー、Vk は正規化した仮想キーコード、Position はかな配列で使うキーの位置、
+/// 押したキーを正規化したもの。Key は CapsLock を反映したキー、Vk は正規化した仮想キーコード、Position は SKY 配列で使うキーの位置、
 /// OriginalCh は CapsLock を反映する前の文字 (アプリに通したときに入る文字)。
 /// </summary>
 internal sealed record SessionKey(ImeKey Key, int Vk, int Position, int OriginalCh)

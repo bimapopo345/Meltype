@@ -14,7 +14,7 @@ internal static class Explain
             for (var i = 1; i <= word.Length; i++)
             {
                 var prefix = word[..i];
-                var result = engine.Evaluate(new Detection.DetectionInput(prefix, prefix.Select(c => (int)char.ToUpperInvariant(c)).ToArray(), i == word.Length));
+                var result = engine.Evaluate(new Detection.DetectionInput(prefix, i == word.Length));
                 Console.WriteLine(result.Describe(recordText: true));
                 if (result.Verdict != Detection.Verdict.Undecided) break;
             }

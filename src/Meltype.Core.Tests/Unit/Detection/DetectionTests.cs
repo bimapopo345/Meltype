@@ -3,7 +3,6 @@
 
 using Meltype.Config;
 using Meltype.Detection;
-using Meltype.Input;
 using static Meltype.DevTools.TestSupport;
 
 namespace Meltype.Tests;
@@ -95,32 +94,8 @@ public static class DetectionTests
     {
         foreach (var letter in "lqvx")
         {
-            var result = Engine.Evaluate(new DetectionInput(letter.ToString(), [char.ToUpperInvariant(letter)], false));
+            var result = Engine.Evaluate(new DetectionInput(letter.ToString(), false));
             Assert.Equal(Verdict.English, result.Verdict, $"'{letter}'");
-        }
-    }
-
-    [Fact]
-    public static void ObviousEnglishKeysRemainKanaInKanaInput()
-    {
-        var expectedKana = new Dictionary<int, string>
-        {
-            [0x51] = "た", // Q
-            [0x58] = "さ", // X
-            [0x56] = "ひ", // V
-            [0x4C] = "り", // L
-        };
-
-        var settings = DefaultSettings();
-        settings.InputStyle = InputStyle.Kana;
-        var engine = CreateEngine(settings);
-
-        foreach (var (key, kana) in expectedKana)
-        {
-            var letter = char.ToLowerInvariant((char)key).ToString();
-            var result = engine.Evaluate(new DetectionInput(letter, [key], true));
-            Assert.True(result.Verdict != Verdict.English, $"{letter.ToUpperInvariant()} は JIS かな入力の {kana} として扱う: {result.Describe(recordText: true)}");
-            Assert.Equal(kana, KanaLayoutEngine.Read(KanaLayout.Jis, [key]));
         }
     }
 
@@ -128,7 +103,7 @@ public static class DetectionTests
     public static void MaxPendingKeys_EndsWithoutWaitingForMore()
     {
         // 上限の文字数まで判定できなければ、打ち終わる前でも結論 (判断できない) を出す (英数状態の検知が終わらないままにならない)
-        static DetectionInput Input(string text) => new(text, text.ToUpperInvariant().Select(c => (int)c).ToArray(), false);
+        static DetectionInput Input(string text) => new(text, false);
         Assert.Equal(Verdict.Undecided, Engine.Evaluate(Input("hanab")).Verdict, "上限より短いうちは待つ");
         Assert.Equal(Verdict.Unknown, Engine.Evaluate(Input("hanabb")).Verdict, "上限の文字数で結論を出す");
     }
@@ -148,38 +123,6 @@ public static class DetectionTests
         Assert.Equal("konn", Classify(Engine, "konnichiwa").Text);
         Assert.Equal("wata", Classify(Engine, "watashi").Text);
         Assert.Equal("kyou", Classify(Engine, "kyouha").Text);
-    }
-
-    [Fact]
-    public static void KanaInputStyle()
-    {
-        var settings = DefaultSettings();
-        settings.InputStyle = InputStyle.Kana;
-        var engine = CreateEngine(settings);
-        int[] keys = [0x42, 0x59, 0x49, 0x41, 0x46];
-        DetectionResult? result = null;
-        for (var i = 1; i <= keys.Length; i++)
-        {
-            var letters = new string(keys[..i].Select(k => (char)('a' + k - 0x41)).ToArray());
-            result = engine.Evaluate(new DetectionInput(letters, keys[..i], i == keys.Length));
-            if (result.Verdict != Verdict.Undecided) break;
-        }
-        Assert.Equal(Verdict.Japanese, result!.Verdict, result.Describe(recordText: true));
-        Assert.Equal("こんにちは", KanaLayoutEngine.Read(KanaLayout.Jis, keys));
-        Assert.Equal("が", KanaLayoutEngine.Read(KanaLayout.Jis, [0x54, 0xC0]));
-    }
-
-    [Fact]
-    public static void KanaInputStyle_ReadsInConfiguredLayout()
-    {
-        // #3081: かな入力の判定は、設定のかな配列で読む (JIS かなで こんにちは と読めるキーも、NICOLA では日本語にならない)
-        var settings = DefaultSettings();
-        settings.InputStyle = InputStyle.Kana;
-        settings.KanaLayout = KanaLayout.Nicola;
-        var result = CreateEngine(settings).Evaluate(new DetectionInput("byiaf", [0x42, 0x59, 0x49, 0x41, 0x46], true));
-        Assert.DoesNotContain(result.Contributions, c => c.Reason.Contains("こんにちは", StringComparison.Ordinal));
-        // 前置シフトの並び (月配列の D L → そ)
-        Assert.Equal("そさ", KanaLayoutEngine.Read(KanaLayout.Tsuki, [0x44, 0x4C, 0x42]));
     }
 
     [Fact]
@@ -245,7 +188,7 @@ public static class DetectionTests
     public static void Describe_HidesTypedText_UnlessRecordTextIsOn()
     {
         // ログに出す判定の説明に、打った文字を出さない (入力した文字をログに出す設定が OFF のとき)
-        var result = Engine.Evaluate(new DetectionInput("kyouha", "KYOUHA".Select(c => (int)c).ToArray(), true));
+        var result = Engine.Evaluate(new DetectionInput("kyouha", true));
         var hidden = result.Describe(recordText: false);
         Assert.True(!hidden.Contains("kyou") && hidden.Contains("(6 文字)"), $"打った文字を出さない: {hidden}");
         Assert.True(result.Describe(recordText: true).Contains("kyouha"), "ON なら出す");

@@ -19,7 +19,7 @@ internal sealed partial class DiceConversion : IUtilityConversion
     private static partial Regex DiceNotation();
 
     public UtilityCandidates? Convert(UtilityInput input) =>
-        input.Text.KanaInput ? null : Roll(input.Text.Raw, Random.Shared) is { } candidates ? new(candidates, UtilityPlacement.Append) : null;
+        Roll(input.Text.Raw, Random.Shared) is { } candidates ? new(candidates, UtilityPlacement.Append) : null;
 
     /// <summary>ダイスの記法でなければ null。</summary>
     internal static string[]? Roll(string raw, Random random)

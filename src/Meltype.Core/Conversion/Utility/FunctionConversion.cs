@@ -25,7 +25,7 @@ internal sealed class FunctionConversion : IUtilityConversion
 {
     public UtilityCandidates? Convert(UtilityInput input)
     {
-        if (input.Text.KanaInput || input.Text.Mode != DisplayMode.Auto) return null;
+        if (input.Text.Mode != DisplayMode.Auto) return null;
         var raw = input.Text.Raw;
         if (UtilityConversions.Parse(raw, input.Context.Settings) is not { } candidatesAt) return null;
         var candidates = candidatesAt(input.Context).ToList();

@@ -30,15 +30,14 @@ internal sealed class CodeLineKeys : StatelessMiddleware<SessionCore>
     /// コードの行のキーを、変換せずにアプリに通すか。lineKind はキャレットの位置の種類 (コードの入力欄で入力していないときだけ。ほかは null)。
     /// ドキュメントコメントの /// や //! の記号は本文ではないので、日本語の記号 (・ ！) にしない。
     /// 行頭の # の次の !・[ はシバン・属性の記号なので、元のキーをアプリへ渡す (括弧補完もアプリが行う)。
-    /// かな入力では記号キーも本文のかなに使う。既存のコメント・文字列の中では指令にしない。
     /// ターミナルの裸の # は既にコードなので例外は不要。コメント本文の # に同じ例外を使うと、本文の記号まで通してしまう。
     /// </summary>
     private static bool PassesKey(ImeSessionState state, char? ch, bool modifier, string? before, LineKind? lineKind, Settings settings)
     {
         if (lineKind == LineKind.Comment && !modifier && before is { } commentLine && ch is { } mark &&
-            CodeText.ContinuesSlashCommentMarker(commentLine, mark, settings.InputStyle == InputStyle.Kana)) return true;
+            CodeText.ContinuesSlashCommentMarker(commentLine, mark)) return true;
         return state.Code is not { JapaneseLine: true } && (lineKind == LineKind.Code ||
-            lineKind == LineKind.Comment && !CodeLines.CodeTerminal(state) && !modifier && settings.InputStyle == InputStyle.Romaji && ch is { } hashMark &&
+            lineKind == LineKind.Comment && !CodeLines.CodeTerminal(state) && !modifier && ch is { } hashMark &&
             before is { } hashLine && CodeText.ContinuesHashDirectiveMarker(hashLine, hashMark, settings));
     }
 }

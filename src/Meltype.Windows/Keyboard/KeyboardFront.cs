@@ -43,8 +43,6 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
     private readonly HashSet<int> _held = [];
     // 本体が使った押下 (離したこともアプリに通さない)。_gate で守る
     private readonly HashSet<int> _consumed = [];
-    // ワークアラウンド (ImeEvent.KeyReleased): 離したことも本体に送る押下。_gate で守る
-    private readonly HashSet<int> _releaseFollows = [];
     // 並んでいるキー・クリックの数と、UI スレッドで処理しているか (どちらかなら、後のキー・クリックも並べる)。_gate で守る。
     // アプリに通した入力の知らせ (Caret) は順番どおりに本体に送るが、後のキーを並ばせない
     private int _waiting;
@@ -146,7 +144,7 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
         lock (_gate)
         {
             if (altRelease) return Enqueue(input with { AltRelease = new ImeKeyRelease(e.Vk, _altInterrupted) });
-            if (_waiting > 0 || _busy || _composing || e.IsUp && _releaseFollows.Contains(e.PhysicalId)) return Enqueue(input);
+            if (_waiting > 0 || _busy || _composing) return Enqueue(input);
             if (e.IsUp) return UpOutside(e);
             if (announce)
             {
@@ -219,8 +217,8 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
         {
             if (state.Capture.Shortcuts.Any(shortcut => ToggleShortcut.NormalizeKey(shortcut.Vk) == key.Vk && shortcut.Modifiers == mods)) return true;
             // テンキー (0x60〜0x6F) は文字を生んでも受け取らない (ImeCapture の契約)
-            return (mods & ~(int)ShortcutModifiers.Shift) == 0 && e.Vk is not (>= 0x60 and <= 0x6F) && (state.Capture.KanaKeys.Contains(e.Vk) ||
-                key.Ch is > ' ' and <= '~' && state.Capture.PrintableAscii && !state.Capture.PrintableAsciiExcept.Contains((char)key.Ch));
+            return (mods & ~(int)ShortcutModifiers.Shift) == 0 && e.Vk is not (>= 0x60 and <= 0x6F) &&
+                key.Ch is > ' ' and <= '~' && state.Capture.PrintableAscii && !state.Capture.PrintableAsciiExcept.Contains((char)key.Ch);
         }
         if ((mods & ~(int)ShortcutModifiers.Shift) != 0) return false;
         return _stale || TextFocusRechecked();
@@ -334,24 +332,11 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
         if (input.Key is not { } e) return;
         if (input.Event is not { } key)
         {
-            // 離したキーはふつう押下に合わせる。親指キーを単独で離して本体が通したら、保留した押下も一緒に送る (#2103)。
-            bool consumed, follows;
-            lock (_gate)
-            {
-                consumed = _consumed.Remove(e.PhysicalId);
-                follows = _releaseFollows.Remove(e.PhysicalId);
-            }
-            // 変換していないときは入力欄を読まない (離すたびに UI Automation で読むと打鍵が遅れる)
-            var released = follows ? Send(new ImeEvent.KeyReleased(new ImeKeyRelease(e.ShortcutKey, Physical: Physical(e))), readField: _composing) : null;
+            // 離したキーは押下に合わせる (本体が使った押下なら、離したこともアプリに通さない)
+            bool consumed;
+            lock (_gate) consumed = _consumed.Remove(e.PhysicalId);
             if (!consumed) _composition.Replay(e);
-            else if (released is { State.HandlesInput: true, Result.Consumed: false })
-                _injector.Inject([e with { IsUp = false }, e]);
             return;
-        }
-        if (_state.Capture.KeyReleases && !VirtualKeys.IsModifier(e.Vk))
-        {
-            key = key with { ReleaseFollows = true };
-            lock (_gate) _releaseFollows.Add(e.PhysicalId);
         }
         var output = Send(new ImeEvent.KeyPressed(key));
         // Shift・Ctrl は、本体が使った押下もアプリに通す。止めた押下は GetAsyncKeyState に表れないので、通さないと

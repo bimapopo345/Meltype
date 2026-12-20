@@ -96,7 +96,7 @@ const parts = new Set(
 );
 for (const word of [40, 50, 55, 60, 70, 80].flatMap(read)) {
   // 短い語 (6 文字まで) は日本語の綴りの一部と重なりやすい。よく使う語の前後を欠いた綴り (function の unction) は、
-  // よく使う語を打ったときに区切りを誤らせる (かな入力の f は は なので は + unction に割れた)
+  // よく使う語を打ったときに区切りを誤らせる
   if (word.length >= 7 && !readsAsRomaji(word) && !parts.has(word))
     words.add(word);
 }

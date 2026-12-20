@@ -9,7 +9,7 @@ internal sealed class CalculatorConversion : IUtilityConversion
     public UtilityCandidates? Convert(UtilityInput input)
     {
         var raw = input.Text.Raw;
-        if (!input.Context.Settings.CalculatorCandidates || input.Text.KanaInput || input.Text.Mode != DisplayMode.Auto || Calculator.Evaluate(raw) is not { } result) return null;
+        if (!input.Context.Settings.CalculatorCandidates || input.Text.Mode != DisplayMode.Auto || Calculator.Evaluate(raw) is not { } result) return null;
         return new([raw, result, $"{raw.TrimEnd('=')}={result}"], UtilityPlacement.Replace);
     }
 }

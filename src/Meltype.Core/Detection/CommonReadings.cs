@@ -9,7 +9,7 @@ namespace Meltype.Detection;
 
 /// <summary>
 /// よく使う語の読み (dictionaries/special/readings.txt の「読み [TAB] 活用の種類」の読みと、語の辞書の日本語の語の読み)。
-/// 読みの集合を一度だけ構築し、かな入力の判定と日英の区切り・よく使う語の一覧 (JapaneseLexicon) で共有する。
+/// 読みの集合を一度だけ構築し、日英の区切り・よく使う語の一覧 (JapaneseLexicon) などで共有する。
 /// </summary>
 internal static class CommonReadings
 {

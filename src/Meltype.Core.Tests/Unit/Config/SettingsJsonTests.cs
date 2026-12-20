@@ -163,15 +163,13 @@ public static class SettingsJsonTests
         var original = new Settings
         {
             SpaceAroundEnglish = true,
-            InputStyle = InputStyle.Kana,
             AutoDetection = false,
             Mode = InputMode.Keyboard,
         }.Normalize();
         original.Save(path);
-        Assert.True(original.ToJson().Contains("\"Keyboard\"") && original.ToJson().Contains("\"Kana\""), "enum の文字列表現を維持する");
+        Assert.True(original.ToJson().Contains("\"Keyboard\""), "enum の文字列表現を維持する");
         var loaded = Settings.Load(path);
         Assert.True(loaded.SpaceAroundEnglish, "空白設定を読み込む");
-        Assert.Equal(InputStyle.Kana, loaded.InputStyle);
         Assert.True(!loaded.AutoDetection, "自動判定 OFF を読み込む");
         Assert.Equal(InputMode.Keyboard, loaded.Mode);
         Assert.True(!File.Exists(path + ".broken"), "有効な設定を壊れたファイルとして扱わない");
@@ -181,10 +179,10 @@ public static class SettingsJsonTests
     public static void SettingsJson_StillAcceptsCommentsTrailingCommasAndNumericEnums()
     {
         using var directory = new TempDirectory();
-        var path = directory.Write("config.json", "{ /* synthetic */ \"SettingsVersion\": 5, \"SpaceAroundEnglish\": true, \"InputStyle\": 1, }");
+        var path = directory.Write("config.json", "{ /* synthetic */ \"SettingsVersion\": 5, \"SpaceAroundEnglish\": true, \"Mode\": 0, }");
         var loaded = Settings.Load(path);
         Assert.True(loaded.SpaceAroundEnglish, "コメント・末尾カンマを受け入れる");
-        Assert.Equal(InputStyle.Kana, loaded.InputStyle, "旧形式の数値 enum を受け入れる");
+        Assert.Equal(InputMode.Keyboard, loaded.Mode, "旧形式の数値 enum を受け入れる");
         Assert.True(!File.Exists(path + ".broken"), "有効な旧形式を壊れたファイルとして扱わない");
     }
 
@@ -214,21 +212,20 @@ public static class SettingsJsonTests
     [Fact]
     public static void SettingsJson_ReadsRemovedChoicesAsCurrentOnes()
     {
-        // 消した動作モード「IME 自動切替」は Meltype IME、消した入力方式「両方を判定」はローマ字入力として読む。
+        // 消した動作モード「IME 自動切替」は Meltype IME として読む。
         // ほかの設定は既定値に戻さない (知らない名前で読めないと、設定がすべて既定値に戻る)
         using var directory = new TempDirectory();
-        var path = directory.Write("config.json", "{ \"SettingsVersion\": 5, \"Mode\": \"AutoSwitch\", \"TsfIntroduced\": true, \"InputStyle\": \"Both\", \"SpaceAroundEnglish\": true, \"IdleFlushMs\": 900 }");
+        var path = directory.Write("config.json", "{ \"SettingsVersion\": 5, \"Mode\": \"AutoSwitch\", \"TsfIntroduced\": true, \"SpaceAroundEnglish\": true, \"IdleFlushMs\": 900 }");
         var statePath = directory.File("state.json");
         var state = AppState.Load(statePath, path);
         Assert.True(!state.TsfIntroduced, "初めて起動したときと同じく、Meltype IME を使えれば入力方式も Meltype IME にする (TrayApplicationContext.IntroduceTsf)");
         var loaded = Settings.Load(path);
         Assert.Equal(InputMode.Tsf, loaded.Mode);
-        Assert.Equal(InputStyle.Romaji, loaded.InputStyle);
         Assert.True(loaded.SpaceAroundEnglish, "ほかの設定はそのまま");
         Assert.True(!File.Exists(path + ".broken"), "壊れたファイルとして扱わない");
         Assert.True(File.ReadAllText(path).Contains("\"Mode\": \"Tsf\""), "読んだときに移した内容を保存する");
         Assert.True(Settings.Load(path).Mode == InputMode.Tsf && !AppState.Load(statePath, path).TsfIntroduced, "次に読んだときも同じ");
-        Assert.True(loaded.ToJson().Contains("\"Mode\": \"Tsf\"") && loaded.ToJson().Contains("\"InputStyle\": \"Romaji\""), "保存するときは今の名前で書く");
+        Assert.True(loaded.ToJson().Contains("\"Mode\": \"Tsf\""), "保存するときは今の名前で書く");
 
         // ほかのモードの人と、プロファイルの中に前の版の "Mode" が残っているだけの人は、TsfIntroduced を変えない
         File.WriteAllText(path, "{ \"Mode\": \"Keyboard\", \"TsfIntroduced\": true, \"Profiles\": [ { \"Name\": \"標準\", \"Values\": { \"Mode\": \"AutoSwitch\" } } ] }");
@@ -236,11 +233,26 @@ public static class SettingsJsonTests
         Assert.True(AppState.Load(statePath, path).TsfIntroduced, "TsfIntroduced はそのまま");
         Assert.Equal(InputMode.Keyboard, Settings.Load(path).Mode, "動作モードは Meltype キーボードのまま");
 
-        // 数値で書いたもの: 1 は消した IME 自動切替、入力方式の 2 は消した「両方を判定」
-        File.WriteAllText(path, "{ \"SettingsVersion\": 5, \"Mode\": 1, \"InputStyle\": 2 }");
-        Assert.True(Settings.Load(path) is { Mode: InputMode.Tsf, InputStyle: InputStyle.Romaji }, "初期値にする");
+        // 数値で書いたもの: 1 は消した IME 自動切替
+        File.WriteAllText(path, "{ \"SettingsVersion\": 5, \"Mode\": 1 }");
+        Assert.Equal(InputMode.Tsf, Settings.Load(path).Mode, "初期値にする");
         File.WriteAllText(path, "{ \"SettingsVersion\": 5, \"Mode\": 2 }");
         Assert.Equal(InputMode.Tsf, Settings.Load(path).Mode, "Meltype IME の番号は前の版のまま");
+    }
+
+    [Fact]
+    public static void SettingsJson_IgnoresRemovedKanaInput()
+    {
+        // 消した入力方式 (InputStyle の かな入力・両方を判定) とかな配列 (KanaLayout) は、名前でも数値でも読み飛ばし、ローマ字入力で打つ。
+        // 知らない値で読めないと、設定がすべて既定値に戻る
+        foreach (var (style, layout) in new[] { ("\"Kana\"", "\"Nicola\""), ("\"Both\"", "\"Tsuki2263\""), ("1", "3"), ("2", "6") })
+        {
+            using var directory = new TempDirectory();
+            var path = directory.Write("config.json", $"{{ \"InputStyle\": {style}, \"KanaLayout\": {layout}, \"SpaceAroundEnglish\": true, \"LiveConversion\": false }}");
+            var loaded = Settings.Load(path);
+            Assert.True(loaded is { SpaceAroundEnglish: true, LiveConversion: false } && !File.Exists(path + ".broken"), $"ほかの設定を読む: {style}");
+            Assert.True(!loaded.ToJson().Contains("InputStyle") && !loaded.ToJson().Contains("KanaLayout"), $"消した項目は保存しない: {style}");
+        }
     }
 
     [Fact]

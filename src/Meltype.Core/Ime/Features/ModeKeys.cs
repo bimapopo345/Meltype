@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Composition;
-using Meltype.Config;
 using Meltype.Input;
 
 namespace Meltype.Ime.Features;
@@ -13,7 +12,7 @@ namespace Meltype.Ime.Features;
 ///   半角/全角 (切り替えキーに無いとき): 何もしない (アプリに通すと PowerShell (PSReadLine) が @ として入れる)
 ///   英数: 英数にする (変換中なら確定してから)
 ///   かな (ひらがな/カタカナ): 日本語にする
-///   変換・無変換: 変換していないときに日本語 / 英数にする。日本語で文字を選んでいれば、変換は選んだ文字の再変換。親指シフトの配列では親指キー
+///   変換・無変換: 変換していないときに日本語 / 英数にする。日本語で文字を選んでいれば、変換は選んだ文字の再変換
 ///   かな・変換・無変換は、設定「入力中のキーの役割を分ける」が ON で変換中なら、変換ボックスで使う
 /// 日本語 ⇔ 英数の切り替えは、表示しているモードを入れ替える。コードの行 (英数のまま通る所) で日本語にすると、その行を日本語にする (<see cref="SessionCore.Switch"/>)。
 /// </summary>
@@ -63,12 +62,7 @@ internal sealed class ModeKeys : StatelessMiddleware<SessionCore>
         // 入力中の無変換は、英数キーと同じく確定してから英数にする。入力中の変換・かなは変換ボックスのキー
         var switches = core.IsComposing ? vk == VirtualKeys.NonConvert
             : !(vk == VirtualKeys.Convert && core.ShowsJapanese() && field?.Selection is { Length: > 0 });
-        if (!switches || IsThumbKey(core, vk)) return null;
+        if (!switches) return null;
         return key.Repeat ? SessionCore.Consumed : core.Switch(vk != VirtualKeys.NonConvert, toggle: false);
     }
-
-    /// <summary>親指シフトのかな配列 (NICOLA・中指NICOLA・TRON) の親指キー (無変換・変換)。変換ボックスで受け取り、文字に使わずに離したらもとの働きをする。</summary>
-    private static bool IsThumbKey(SessionCore core, int vk) =>
-        core.Settings.InputStyle == InputStyle.Kana && !core.Direct && vk is VirtualKeys.Convert or VirtualKeys.NonConvert &&
-        core.Settings.KanaLayout is KanaLayout.Nicola or KanaLayout.NakayubiNicola or KanaLayout.Tron;
 }

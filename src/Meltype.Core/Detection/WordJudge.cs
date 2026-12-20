@@ -12,9 +12,9 @@ namespace Meltype.Detection;
 internal sealed class WordJudge
 {
     private readonly EnglishDetector _english;
-    private readonly KanaDetector _kana;
+    private readonly JapaneseKanaWords _japaneseKana;
 
-    public WordJudge(RomajiDetector romaji, EnglishDetector english, ProperNouns proper, KanaDetector kana, IEnumerable<string> userJapaneseWords)
+    public WordJudge(RomajiDetector romaji, EnglishDetector english, ProperNouns proper, JapaneseKanaWords japaneseKana, IEnumerable<string> userJapaneseWords)
     {
         var userJapanese = new HashSet<string>(StringComparer.Ordinal);
         var userJapanesePrefixes = new HashSet<string>(StringComparer.Ordinal);
@@ -27,7 +27,7 @@ internal sealed class WordJudge
         Romaji = romaji;
         _english = english;
         ProperNouns = proper;
-        _kana = kana;
+        _japaneseKana = japaneseKana;
         UserJapanese = userJapanese;
         UserJapanesePrefixes = userJapanesePrefixes;
     }
@@ -187,7 +187,7 @@ internal sealed class WordJudge
         for (var i = 0; i < span.Length; i++)
             if (!char.IsAsciiLetterLower(span[i])) return false;
         return learning?.Get(span) is null && ProperNouns.Contains(span) &&
-            _kana.IsJapaneseWord(Romaji.ConvertLenient(span.ToString(), final: true));
+            _japaneseKana.Contains(Romaji.ConvertLenient(span.ToString(), final: true));
     }
 
     /// <summary>

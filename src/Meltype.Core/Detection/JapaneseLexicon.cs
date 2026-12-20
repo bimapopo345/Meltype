@@ -15,7 +15,7 @@ namespace Meltype.Detection;
 internal sealed class JapaneseLexicon
 {
     private readonly RomajiDetector _romaji;
-    // よく使う語の読み (Load で作ったときは、かな入力の判定と同じ CommonReadings を共有する) と、付属語・活用した形
+    // よく使う語の読み (Load で作ったときは CommonReadings.Words を共有する) と、付属語・活用した形
     private readonly PackedWordSet _readings;
     private readonly PackedWordSet _forms;
     private readonly int _maxLength;

@@ -23,7 +23,7 @@ internal enum MarkRole
 
 /// <summary>
 /// 打った , . の役割を、打ったもの全体から決める。単位 (<see cref="TypedText.Units"/>) は , . を打った文字のまま持ち、
-/// 読みにするときに、ここで役割から文字を決める。かな入力の 、 。 のキーは、単位が読みの 、 。 を持つので役割を持たない。
+/// 読みにするときに、ここで役割から文字を決める。
 /// </summary>
 internal static class TypedMarks
 {
@@ -64,12 +64,12 @@ internal static class TypedMarks
         return units[i].Raw == "." && next is { } c && char.IsAsciiLetterOrDigit(c) && JoinsName(units, i, env) ? MarkRole.Name : MarkRole.Punctuation;
     }
 
-    /// <summary>i 番目の単位のすぐ後ろに打った文字。かな入力のかなのキーは、打った文字 (Raw) が入力した文字でないので除く。</summary>
+    /// <summary>i 番目の単位のすぐ後ろに打った文字。</summary>
     private static char? NextChar(TypedText state, int i)
     {
         if (i + 1 == state.Units.Count) return state.Pending.Length > 0 ? state.Pending[0] : null;
         var unit = state.Units[i + 1];
-        return unit.Raw.Length > 0 && (!state.KanaInput || unit.Kana == unit.Raw) ? unit.Raw[0] : null;
+        return unit.Raw.Length > 0 ? unit.Raw[0] : null;
     }
 
     /// <summary>i 番目の記号 (. -) のすぐ前が、ドメイン名・略語の区切りとして記号を半角のまま続ける語か (tetr.io、J-core)。</summary>

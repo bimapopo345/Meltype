@@ -174,7 +174,7 @@ internal static class ClauseCandidates
 
     /// <summary>
     /// 文節を表示の形 mode (F6〜F10) にした文字。英語の文節は、打った英字 (Reading) を英数に、ローマ字として読んだかな (Kana) をかなにする。
-    /// 打った英字や読みが分からない文節 (かな入力、1 音の途中で区切れた文節) は null。
+    /// 打った英字や読みが分からない文節 (1 音の途中で区切れた文節) は null。
     /// </summary>
     public static string? Form(Clause clause, DisplayMode mode)
     {

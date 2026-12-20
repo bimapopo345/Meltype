@@ -14,11 +14,7 @@ internal static class TestSupport
     public static Composition.CompositionEnv Env(Detection.CompositionDetector detector, Settings? settings = null) =>
         new(detector, new Conversion.ConversionService(new TypingHarness.FakeConverter()), new Composition.CompositionServices(), settings ?? new Settings()) { Context = () => Conversion.TextContext.None };
 
-    public static ScoreEngine CreateEngine(Settings? settings = null)
-    {
-        settings ??= DefaultSettings();
-        return ScoreEngine.CreateDefault(() => settings);
-    }
+    public static ScoreEngine CreateEngine() => ScoreEngine.CreateDefault();
 
     /// <summary>実際の動作と同じく 1 文字ずつ判定し、最初に Undecided 以外になった結果を返す。語末まで来たら Space で確定した扱い。</summary>
     public static DetectionResult Classify(ScoreEngine engine, string word)
@@ -27,9 +23,9 @@ internal static class TestSupport
         for (var i = 1; i <= letters.Length; i++)
         {
             var isFinal = i == letters.Length;
-            var result = engine.Evaluate(new DetectionInput(letters[..i], letters[..i].Select(c => (int)char.ToUpperInvariant(c)).ToArray(), isFinal));
+            var result = engine.Evaluate(new DetectionInput(letters[..i], isFinal));
             if (result.Verdict != Verdict.Undecided) return result;
         }
-        return engine.Evaluate(new DetectionInput(letters, [], true));
+        return engine.Evaluate(new DetectionInput(letters, true));
     }
 }

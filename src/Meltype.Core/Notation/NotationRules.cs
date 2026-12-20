@@ -11,7 +11,7 @@ namespace Meltype.Notation;
 /// </summary>
 internal static class NotationRules
 {
-    /// <summary>表示・確定する文字。typed は打った文字 (かな入力では空)。openQuotes は入力の前で開いたままの引用符。</summary>
+    /// <summary>表示・確定する文字。typed は打った文字。openQuotes は入力の前で開いたままの引用符。</summary>
     public static ComposedText Show(ComposedText text, string typed, SymbolStyle symbols, OpenQuotes openQuotes) =>
         MarkdownSymbols.Apply(TypedSymbols.Apply(text, typed, symbols, openQuotes), typed);
 

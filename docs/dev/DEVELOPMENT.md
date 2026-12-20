@@ -24,7 +24,7 @@
 | `src/Meltype.Windows.Tests/` | Windows 版のテスト (xUnit) |
 | `src/Meltype.Windows.DevTools/` | Windows 版の調査・パッケージ作成の CLI (`--tip-e2e`・`--runtime-closure` など) |
 | `dictionaries/words/` | 組み込みの語の辞書 (`表記<Tab>CLASS …<Tab>READING …`)。どのファイルも同じに扱う。形式は `src/Meltype.Core/Libraries/Lexicon/WordDictionary.cs` |
-| `dictionaries/special/` | ファイルごとに使い道と形式の違う組み込みの辞書 (読みの一覧・英単語・かな配列・Mozc と Zenzai が誤変換する語・絵文字など)。使う側がファイルの名前で読む。語の辞書の形式のファイル (`WordDictionary.SpecialNames`) は `WordDictionaryTests`、ほかは `tools/check-dictionaries.ts` が検査する |
+| `dictionaries/special/` | ファイルごとに使い道と形式の違う組み込みの辞書 (読みの一覧・英単語・Mozc と Zenzai が誤変換する語・絵文字など)。使う側がファイルの名前で読む。語の辞書の形式のファイル (`WordDictionary.SpecialNames`) は `WordDictionaryTests`、ほかは `tools/check-dictionaries.ts` が検査する |
 | `tools/` | 辞書の生成と検査 |
 | `packaging/` | 配布用のファイル (インストーラー・自動更新・Meltype IME の登録) |
 | `web/` | 公式サイトと報告フォーム (Cloudflare Workers) |
@@ -151,7 +151,7 @@ node bots/github/pr-checks.ts compare "$tmp/base.json" "$tmp/current.json" "$tmp
 
 ### 品質テスト
 
-`src/Meltype.Core.DevTools/Quality.cs` に、日本語の文・英文・混在・英語とも日本語とも読める語・英語の後の短い語・記号と数字・小書き文字・大文字・かな入力・コードの行・文章ファイル・絵文字・もしかして の例をまとめてあります。
+`src/Meltype.Core.DevTools/Quality.cs` に、日本語の文・英文・混在・英語とも日本語とも読める語・英語の後の短い語・記号と数字・小書き文字・大文字・コードの行・文章ファイル・絵文字・もしかして の例をまとめてあります。
 期待値は説明できる仕様と実装が満たす結果に合わせ、未実装の理想はコメントに残します。`--eval` でカテゴリーごとの正解率と外れた例を表示します。
 
 - 通常のテストでは、全体 95% 以上・どのカテゴリーも 80% 以上を基準にしています (ある直しで別の場所が壊れたら気づけるように)

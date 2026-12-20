@@ -1121,10 +1121,6 @@ public static class SessionFacadeTests
         var field = new Field("#");
         Type(composing, "ima", field);
         Assert.True(Type(composing, "[", field).Single().Consumed, "本文の途中の括弧は変換ボックスに入れる");
-
-        // かな配列では [ のキーも本文のかな (JIS の濁点) に使う。
-        var kana = new TestSession(() => new Settings { LiveConversion = false, InputStyle = InputStyle.Kana }) { CodeInput = true };
-        Assert.True(kana.HandleKey(0xDB, '[', false, false, false, false, "#").Consumed, "かな入力の記号キーは本文に使う");
     }
 
     [Fact]
@@ -1431,18 +1427,6 @@ public static class SessionFacadeTests
     }
 
     [Fact]
-    public static void CodeInput_KanaInputAfterSlashCommentTypesKana()
-    {
-        // かな入力では、// の直後の記号のキーもかなを打つ (; は れ)。
-        var session = new TestSession(() => new Settings { LiveConversion = false, InputStyle = InputStyle.Kana }) { CodeInput = true };
-        var field = new Field("kome//");
-        // JIS 配列の ; のキー (VK_OEM_PLUS)
-        var next = session.HandleKey(0xBB, ';', false, false, false, false, field.Text);
-        Assert.True(next.Consumed, field.Text);
-        Assert.Equal("れ", next.View?.Text);
-    }
-
-    [Fact]
     public static void CodeInput_TerminalSlashArgumentsRemainDirect()
     {
         // シェルの // から始まる引数 (Bazel のラベル・Git Bash のパス) はコメントではないので、引数も後ろに続けて打つ語もコードとして直接入力する。
@@ -1523,21 +1507,6 @@ public static class SessionFacadeTests
             session.CodeTerminal = true;
             Assert.True(Type(session, "ima", new Field(before)).All(r => !r.Consumed && r.View is null), before);
         }
-    }
-
-    [Fact]
-    public static void CodeInput_KanaInputKeepsTripleSlash()
-    {
-        // かな入力でも、/// のようにドキュメントコメントの / を続けて打てる (め にしない)。
-        var session = new TestSession(() => new Settings { LiveConversion = false, InputStyle = InputStyle.Kana }) { CodeInput = true };
-        var field = new Field();
-        foreach (var c in "///")
-        {
-            var r = session.HandleKey(VirtualKeys.Oem2, c, false, false, false, false, field.Text);
-            Assert.True(!r.Consumed, field.Text);
-            field.Text += c;
-        }
-        Assert.Equal("///", field.Text);
     }
 
     [Fact]

@@ -36,9 +36,8 @@ internal static class ConvertingKeys
             VirtualKeys.Tab => TabKey(state, scene, env, shift),
             VirtualKeys.Back or VirtualKeys.Escape => EscapeKey(state, scene, env, vk),
             // 候補の一覧の番号 (1〜9) で選ぶ。番号の無い候補 (一覧より後ろ) なら、普通に打った数字として扱う。
-            // かな入力では数字の段のキーは ぬふあうえおやゆよ なので、テンキーだけで選ぶ。
             // 設定「変換中の数字キーで候補を選ぶ」が OFF なら、上の段もテンキーも普通に打った数字 (今の候補で確定して入力する: issue #989)。
-            >= 0x31 and <= 0x39 when !shift && !scene.Input.Text.Options.KanaInput && settings.NumberKeysSelectCandidates => SelectByNumber(state, scene, env, vk - 0x31),
+            >= 0x31 and <= 0x39 when !shift && settings.NumberKeysSelectCandidates => SelectByNumber(state, scene, env, vk - 0x31),
             >= 0x61 and <= 0x69 when !shift && settings.NumberKeysSelectCandidates => SelectByNumber(state, scene, env, vk - 0x61),
             _ => false,
         };

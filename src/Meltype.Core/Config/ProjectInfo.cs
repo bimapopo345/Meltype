@@ -106,7 +106,6 @@ public static class ProjectInfo
         .. OperatingSystem.IsWindows() ? WindowsEnvironment.Lines(settings) : [],
         $"Zenzai: {(settings.UseZenzai ? "ON" : "OFF")}",
         $"自動判定: {(settings.AutoDetection ? "ON" : "OFF")}",
-        $"入力方式: {settings.InputStyle}",
         $"ライブ変換: {(settings.LiveConversion ? "ON" : "OFF")}",
         $"言語: {System.Globalization.CultureInfo.CurrentUICulture.Name}",
     ]);

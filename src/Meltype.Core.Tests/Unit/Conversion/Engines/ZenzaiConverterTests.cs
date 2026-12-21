@@ -967,4 +967,44 @@ public static class ZenzaiConverterTests
             Assert.Equal(expected, keyboard.Host.Document, "確定した文字: " + typed);
         }
     }
+
+    /// <summary>
+    /// zenz は全角の記号 (＊ ％ ＋) を読めず、読みに無い字を出す (＊にほんご＊ → ô日本語瑤: #2231)。記号を打っても、読みに無い字を確定しない。
+    /// </summary>
+    [Fact]
+    public static void RealZenz_KeepsTypedSymbols()
+    {
+        if (Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_SERVER") is not { Length: > 0 } server ||
+            Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_MODEL") is not { Length: > 0 } model ||
+            Environment.GetEnvironmentVariable("MELTYPE_MOZC") is not { Length: > 0 } mozcServer) return;
+        using var records = new TempDirectory();
+        using var mozc = new MozcConverter(new MozcServer(mozcServer, records.File("mozc")));
+        using var zenzai = new ZenzaiConverter(server, model, records.Path, mozc, timeoutMs: 5000);
+        zenzai.WarmUp();
+        for (var i = 0; i < 100 && !zenzai.IsReady; i++) Thread.Sleep(300);
+        Assert.True(zenzai.IsReady, "llama-server が起動しなかった");
+
+        var hybrid = new HybridConverter(mozc, () => zenzai);
+        foreach (var (typed, expected) in new[]
+        {
+            ("*nihongo*", "*日本語*"),
+            ("toshokan***", "図書館***"),
+            ("100%nihongo", "100%日本語"),
+            ("#hasshuha", "#ハッシュは"),
+            ("c++nyuumon", "c++入門"),
+            // かなのすぐ後ろの ? ! は、全角の ？ ！ を付けて変換エンジンに渡す
+            ("nanndesuka?", "なんですか？"),
+            ("sugoi!", "すごい！"),
+        })
+        {
+            var keyboard = new TypingHarness.Keyboard(converter: hybrid);
+            keyboard.Type(typed + " ");
+            Assert.Equal(expected, keyboard.Showing ?? "", "変換した表示: " + typed);
+            keyboard.Type("\n");
+            Assert.Equal(expected, keyboard.Host.Document, "確定した文字: " + typed);
+        }
+        // 全角の記号が読みに入っても、zenz の答えに読みに無い字があれば使わず、Mozc の答えにする
+        foreach (var reading in new[] { "＊にほんご＊", "１００％にほんご", "ｃ＋＋にゅうもん" })
+            Assert.Equal(Text(mozc.ConvertClauses(reading, null)), Text(hybrid.ConvertClauses(reading, null)), "全角の記号の読み: " + reading);
+    }
 }

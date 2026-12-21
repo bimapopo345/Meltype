@@ -416,8 +416,9 @@ public static class ToggleShortcutTests
         Assert.Empty(settings.ShortcutExclusions);
     }
 
+    // #530
     [Fact]
-    public static void Issue530_ToggleShortcutsAreParsed()
+    public static void ToggleShortcutsAreParsed()
     {
         foreach (var (text, expected) in new[]
         {

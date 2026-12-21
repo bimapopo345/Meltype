@@ -212,7 +212,7 @@ internal sealed class UiAutomation
         {
             matches = null;
             var range = SelectionRange();
-            // 長文の誤選択を再変換に渡さない。超過を検知するため取得は上限 + 1 文字。
+            // 長文の誤選択を本体に渡さない。超過を検知するため取得は上限 + 1 文字。
             const int limit = 128;
             if (range is null || range.GetText(limit + 1, out var text) < 0 || string.IsNullOrEmpty(text) || text.Length > limit) return null;
             matches = current => current.SelectionRange() is { } selected &&

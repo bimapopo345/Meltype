@@ -335,7 +335,6 @@ internal sealed class SessionCore(ImeSessionState state, ImeEnv env, string? bef
         composition = new(env.Parts.Detector, env.Parts.Conversion, settings.LearningEnabled ? env.Parts.Services : env.Parts.Services.WithoutLearning(), settings)
         {
             Keymap = env.Keymap,
-            ReadingOf = env.Parts.ReadingOf,
             PrivateField = ImeFields.ForbidsLearning(state.Field),
             ClassifyDirect = env.Parts.ClassifyDirect is { } classify ? (letters, final) => classify(letters, final, settings) : null,
             Selection = state.Field?.Selection,

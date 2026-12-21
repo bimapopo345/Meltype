@@ -419,7 +419,7 @@ public static class ImeContractTests
         // 別のアプリから戻ったときに最初の英数に戻っていた。逆の切り替えでも確かめる。
         using var directory = new TempDirectory();
         using var runtime = new MeltypeRuntime(directory.Path);
-        var parts = runtime.SessionParts(new TypingHarness.FakeConverter(), _ => null);
+        var parts = runtime.SessionParts(new TypingHarness.FakeConverter());
         var front = new Front
         {
             InputMethod = InputMode.Tsf,
@@ -595,21 +595,6 @@ public static class ImeContractTests
             Assert.Equal(url, front.Document, front.Trace);
             Assert.True(!front.Open, front.Trace);
         }
-    }
-
-    [Fact]
-    public static void ConvertKey_ReconvertsTheSelection()
-    {
-        var front = new Front { Document = "a ", Selection = "kyouha" };
-        var convert = front.Key(VirtualKeys.Convert);
-        Assert.True(Consumed(convert) && front.Composition["t1"] is not null, "ローマ字のまま入った文を変換ボックスに入れる\n" + front.Trace);
-        front.Selection = null;
-        front.Key('\n');
-        Assert.Equal("a 今日は", front.Document, "選んでいた文字は、入れた文字でアプリが置き換える\n" + front.Trace);
-        // 読みが分からない文字は再変換しない
-        front = new Front { Selection = "漢字" };
-        front.Key(VirtualKeys.Convert);
-        Assert.True(front.Composition["t1"] is null && front.Open, front.Trace);
     }
 
     [Fact]

@@ -24,11 +24,10 @@ internal static class CompositionKeys
     /// <summary>入力中か、親指キーを押したままなので、キーを受け取るか。</summary>
     internal static bool CapturesKeys(CompositionState state) => CompositionLifecycle.IsComposing(state) || state.Keys.Holding;
 
-    /// <summary>変換ボックスを開くキーか。変換キーは選んだ文字の再変換、親指シフトのかな配列の 無変換・変換 は親指キー。</summary>
+    /// <summary>変換ボックスを開くキーか。親指シフトのかな配列の 無変換・変換 は親指キー。</summary>
     private static bool StartsComposition(CompositionState state, CompositionEnv env, KeyPress key)
     {
         var direct = CompositionLifecycle.IsDirect(state);
-        if (key.Vk == VirtualKeys.Convert && env.Selection is { Length: > 0 }) return true;
         if (key.Vk is VirtualKeys.Convert or VirtualKeys.NonConvert && !direct && CompositionLifecycle.KanaInput(env) &&
             env.Settings.KanaLayout is KanaLayout.Nicola or KanaLayout.NakayubiNicola or KanaLayout.Tron) return true;
         // かな入力: かなのキーならすべて入力を始める (HandleKanaLayout)
@@ -109,20 +108,8 @@ internal static class CompositionKeys
     private static void StartWith(CompositionState state, CompositionEnv env, KeyPress key)
     {
         var direct = CompositionLifecycle.IsDirect(state);
-        if (key.Vk == VirtualKeys.Convert)
-        {
-            if (ConversionStart.ReconversionSelectionNow(env) is not { } selection || string.IsNullOrWhiteSpace(selection.Reading)) return;
-            // ローマ字のまま入った文は、日本語にする所が無ければ何もしない (英字をローマ字として読んだ候補を出さない)
-            if (Sentences.IsRomajiText(selection.Text))
-            {
-                ConversionStart.StartRomajiReconversion(state, env, selection);
-                return;
-            }
-            var begun = CompositionLifecycle.Begin(state, env, reconversion: selection);
-            var input = CompositionLifecycle.UpdateInput(state, begun, begun with { Text = begun.Text.AppendReading(selection.Reading) with { Mode = DisplayMode.Hiragana } }).Input;
-            ConversionStart.StartConversion(state, input, env, preferJapanese: true);
-            return;
-        }
+        // 親指シフトの配列で、文字に使わずに離した 変換 (HandleRelease) は、入力していなければ何もしない
+        if (key.Vk == VirtualKeys.Convert) return;
         // 日本語入力のときの Shift+Space は全角スペース (Microsoft IME と同じ: issue #24)。英数状態では普通の空白のまま。
         // 設定「スペースの幅」が全角では、Space が全角で Shift+Space が半角 (issue #259)
         var spaceWidth = env.Settings.SpaceWidth;
@@ -182,8 +169,8 @@ internal static class CompositionKeys
         }
         if (!CompositionLifecycle.KanaInput(env) || direct) return false;
         state.Keys = state.Keys.WithLayout(env.Settings.KanaLayout);
-        // 親指キーは (入力していないとき・変換中も) 受け取っておき、文字に使わずに離したらもとの働き (再変換・変換・無変換) をする
-        // (文頭の 変換 + W を再変換にしない・変換中の 変換 + W をシフト面にする。親指シフトの配列では親指キーで変換ボックスを開く: StartsComposition)
+        // 親指キーは (入力していないとき・変換中も) 受け取っておき、文字に使わずに離したらもとの働き (変換・無変換) をする
+        // (変換中の 変換 + W をシフト面にする。親指シフトの配列では親指キーで変換ボックスを開く: StartsComposition)
         // 前置シフトの直後の BackSpace (Ctrl+H も) は、シフトのキーを打ち消す (前の文字は消さない)
         if (state.Keys.KanaLayout.HasPrefix && env.Keymap.Typing.GetValueOrDefault(Keymap.ChordOf(key)) is TypingAction.DeleteBackward)
         {

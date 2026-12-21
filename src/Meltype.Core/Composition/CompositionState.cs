@@ -60,14 +60,11 @@ internal sealed record CompositionEnv(CompositionDetector Detector, ConversionSe
     /// <summary>フロントが送ってきた、キャレットの後ろの確定済みの文字 (読めなければ null)。</summary>
     public string? After { get; init; }
 
-    /// <summary>入力欄で選んでいる文字 (変換キーで再変換する。フロントが送ってきたもの)。</summary>
+    /// <summary>入力欄で選んでいる文字 (開き記号の Space で囲む。フロントが送ってきたもの)。</summary>
     public string? Selection { get; init; }
 
     /// <summary>このキーで始める入力の、打ち始めの / を中黒 (・) にするか (<see cref="CompositionTextState.SlashAtStart"/>)。</summary>
     public bool SlashAtStart { get; init; }
-
-    /// <summary>漢字かな交じりの文の読み (再変換)。分からなければ null。</summary>
-    public Func<string, string?> ReadingOf { get; init; } = _ => null;
 }
 
 /// <summary>
@@ -257,7 +254,7 @@ internal sealed class CompositionState
     /// <summary>今の場面。移すのは <see cref="CompositionLifecycle"/> だけ。</summary>
     public CompositionScene Scene = CompositionScene.Idle.Instance;
 
-    /// <summary>英数 (直接入力) か。入力中なら、入力が終わったときに英数に戻るか (英数で再変換した・入力中に OS が IME を閉じた・ゲームに移った)。</summary>
+    /// <summary>英数 (直接入力) か。入力中なら、入力が終わったときに英数に戻るか (入力中に OS が IME を閉じた・ゲームに移った)。</summary>
     public bool Direct;
 
     /// <summary>物理キーの層。</summary>

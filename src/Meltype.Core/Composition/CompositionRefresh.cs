@@ -27,7 +27,7 @@ internal static class CompositionRefresh
     private static bool RefreshOpenConversion(CompositionState state, CompositionScene.Converting scene, CompositionEnv env)
     {
         var open = scene.Conversion;
-        if (open.Edits.Resized || scene.Input.Reconversion is not null || open.ChosenClauses is [{ Clause: Clause.Whole, Changed: true }]) return false;
+        if (open.Edits.Resized || open.ChosenClauses is [{ Clause: Clause.Whole, Changed: true }]) return false;
         var incoming = ConversionStart.BuildConversion(scene.Input, env, open.StartedBy, open.PreferJapanese, state.Direct);
         var merged = Merge(open, incoming, Sentences.InitialClause(env, open.Clauses));
         if (ReferenceEquals(merged, open)) return false;

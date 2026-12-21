@@ -1872,7 +1872,7 @@ public static class SessionFacadeTests
         using var directory = new TempDirectory();
         var time = new FakeTimeProvider();
         using var runtime = new MeltypeRuntime(directory.Path, time: time);
-        var parts = runtime.SessionParts(new TypingHarness.FakeConverter(), _ => null);
+        var parts = runtime.SessionParts(new TypingHarness.FakeConverter());
         var session = new TestSession(parts, () => runtime.Settings.Current);
         Assert.Equal("ね、", Type(session, "ne,\n")[^1].Commits.Single().Text, "既定の句読点");
         var config = directory.Write("config.json", $"{{ \"SettingsVersion\": {Settings.CurrentVersion}, \"Punctuation\": \"FullWidthCommaPeriod\" }}");
@@ -1897,7 +1897,7 @@ public static class SessionFacadeTests
             _ => [],
         };
         using var runtime = new MeltypeRuntime(directory.Path);
-        var parts = runtime.SessionParts(new MoreCandidatesConverter(new TypingHarness.FakeConverter(), More), _ => null);
+        var parts = runtime.SessionParts(new MoreCandidatesConverter(new TypingHarness.FakeConverter(), More));
         var a = new TestSession(parts, () => runtime.Settings.Current);
         var b = new TestSession(parts, () => runtime.Settings.Current);
         void Choose(TestSession session, string typed, string word)

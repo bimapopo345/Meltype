@@ -192,9 +192,6 @@ internal sealed record SessionParts(CompositionDetector Detector, ConversionServ
     /// <summary>英数状態で打ち始めた英字がローマ字 (日本語) かの判定 (打った英字, もう続きが無いか, 入力欄のアプリの設定)。null なら判定しない。</summary>
     public Func<string, bool, Settings, Verdict>? ClassifyDirect { get; init; }
 
-    /// <summary>漢字かな交じりの文の読み (再変換)。分からなければ null を返す。</summary>
-    public Func<string, string?> ReadingOf { get; init; } = _ => null;
-
     /// <summary>今再生している曲 (OS の機能)。読めなければ null を返す。</summary>
     public Func<(string Title, string Artist)?> NowPlaying { get; init; } = () => null;
 

@@ -94,7 +94,7 @@ public static class NotationTypingTests
         {
             var wrap = new Keyboard();
             if (form is not null) wrap.Symbols["\"\""] = form;
-            wrap.Host.Selection = new ReconversionSelection("今日", "きょう");
+            wrap.Host.Selection = "今日";
             wrap.Type("\" ");
             Assert.Equal(expected, wrap.Host.View!.Candidates[0]);
         }
@@ -489,17 +489,6 @@ public static class NotationTypingTests
         Assert.Equal("はい、", k.Converter.LastContext, "文脈");
     }
     [Fact]
-    public static void Punctuation_ReconversionReadingUsesKutouten()
-    {
-        // 再変換する文字の読みに入った設定の句読点 (，) は、、 にして変換エンジンに渡す
-        var converter = new PunctuationEchoConverter();
-        var k = new Keyboard(converter: converter) { Punctuation = Meltype.Config.PunctuationStyle.FullWidthCommaPeriod };
-        k.Host.Selection = new ReconversionSelection("わたしは，", "わたしは，");
-        k.Press(VirtualKeys.Convert);
-        Assert.Equal("私は，", k.Showing);
-        Assert.True(converter.Received.All(r => !r.Contains('，')), "変換エンジンには 、 で渡す: " + string.Join(" / ", converter.Received));
-    }
-    [Fact]
     public static void Punctuation_AfterEnglish()
     {
         // #416: 英字のすぐ後ろの , . も句読点にする
@@ -689,7 +678,7 @@ public static class NotationTypingTests
         f10Upper.Type("github");
         Assert.Equal("GitHub", f10Upper.Showing, "F10 で大文字にした後は小文字として学習しない");
 
-        // F10 で小文字にして確定した語は、次から所有格・再変換も含め小文字のままにする
+        // F10 で小文字にして確定した語は、次から所有格も含め小文字のままにする
         var f10 = new Keyboard();
         f10.Type("github");
         f10.Press(VirtualKeys.F10);
@@ -699,10 +688,6 @@ public static class NotationTypingTests
         Assert.Equal("github", f10.Showing, "F10 で小文字を選んだ後は小文字のまま");
         f10.Type("'s");
         Assert.Equal("github's", f10.Showing, "小文字を覚えた語は所有格も小文字のまま");
-        f10.Type("\n");
-        f10.Host.Selection = new ReconversionSelection("github wo miru", "github wo miru");
-        f10.Press(VirtualKeys.Convert);
-        Assert.Equal("github をみる", f10.Showing, "小文字を覚えた語は再変換でも小文字のまま");
 
         // 変換候補で小文字を選んだ語も、次から小文字のままにし、正式表記を選び直したときだけ戻す
         var choice = new Keyboard();

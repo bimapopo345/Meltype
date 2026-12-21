@@ -411,7 +411,7 @@ public static class KanaLayoutTests
     [Fact]
     public static void KanaLayout_Nicola_RightThumbAtStartIsShift()
     {
-        // 文頭の 右親指 (変換) + W は、右シフト面の「が」 (再変換にしない)
+        // 文頭の 右親指 (変換) + W は、右シフト面の「が」
         var k = Layout(KanaLayout.Nicola);
         k.Key(Convert);
         k.TypeKanaKeys("w");

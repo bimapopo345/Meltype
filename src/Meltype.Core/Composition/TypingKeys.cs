@@ -18,11 +18,6 @@ internal static class TypingKeys
         var chord = Keymap.ChordOf(key);
         var action = keymap.Typing.GetValueOrDefault(chord);
         var input = scene.Input;
-        if (input.Reconversion is not null && action is TypingAction.Cancel or TypingAction.StepBack)
-        {
-            CompositionLifecycle.Finish(state);
-            return;
-        }
 
         // 読みの途中を直している間も、カーソルを動かす・打つ・消す以外のキーは、カーソルを末尾に戻してから処理する
         if (input.Text.HasTail && !(action is TypingAction.Cursor { Key: CursorKey.Left or CursorKey.Right or CursorKey.Home or CursorKey.End } or TypingAction.DeleteBackward or TypingAction.DeleteForward or TypingAction.Nothing ||
@@ -240,13 +235,13 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// 変換中に次の文字を打ったとき (<see cref="TypedAction"/>)。再変換は、続けて打たずに確定する。
+    /// 変換中に次の文字を打ったとき (<see cref="TypedAction"/>)。
     /// 続けて打つときに選んでいた候補は、もう一度変換したときに同じ読みの文節で使う (issue #123)。
     /// </summary>
     private static CompositionInput CommitOrKeepConversion(CompositionState state, CompositionScene.Converting scene, CompositionEnv env)
     {
         var input = scene.Input;
-        if (env.Keymap.Typed is TypedAction.CommitAndType || input.Reconversion is not null)
+        if (env.Keymap.Typed is TypedAction.CommitAndType)
         {
             CompositionCommit.Commit(state, scene, env);
             return CompositionLifecycle.Begin(state, env);
@@ -317,7 +312,7 @@ internal static class TypingKeys
     /// <summary>Esc で戻した読み。← → で直せないときは null。</summary>
     private static CompositionTextState? EditableReading(CompositionScene.WithInput scene)
     {
-        if (scene is not CompositionScene.Typing { Input: { Learning.EscReverted: true, Reconversion: null, Text: { Options.KanaInput: false } text } }) return null;
+        if (scene is not CompositionScene.Typing { Input: { Learning.EscReverted: true, Text: { Options.KanaInput: false } text } }) return null;
         return text.Mode switch
         {
             DisplayMode.Hiragana => text,

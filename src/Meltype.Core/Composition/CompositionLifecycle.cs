@@ -118,7 +118,7 @@ internal static class CompositionLifecycle
     });
 
     /// <summary>変換ボックスの入力を始める。</summary>
-    internal static CompositionInput Begin(CompositionState state, CompositionEnv env, bool privateInput = false, ReconversionSelection? reconversion = null)
+    internal static CompositionInput Begin(CompositionState state, CompositionEnv env, bool privateInput = false)
     {
         var kana = KanaInput(env);
         var symbols = SymbolStyle.Of(env.Settings.Symbols);
@@ -131,7 +131,6 @@ internal static class CompositionLifecycle
                 Options = new InputOptions(kana, env.Settings.EnglishMentions, env.SlashAtStart, symbols, OpenQuotes.Before(env.Context().PrecedingText, symbols)),
             },
             Learning = LearningRecord.Of(env.PrivateField || privateInput),
-            Reconversion = reconversion,
             SelectionAtStart = env.Selection is { Length: > 0 } selected ? selected : null,
         };
         state.Scene = new CompositionScene.Typing(input);

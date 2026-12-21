@@ -54,7 +54,7 @@ internal abstract record TypedKey
         internal override void ReadInto(TextReading reading, TextEnv env) => reading.Units[^1] = reading.Units[^1] with { Raw = reading.Units[^1].Raw + Key };
     }
 
-    /// <summary>キー以外から入った読み (選んだ候補の読み・再変換・NICOLA・打ち直した文節・もしかしての修正)。</summary>
+    /// <summary>キー以外から入った読み (選んだ候補の読み・NICOLA・打ち直した文節・もしかしての修正)。</summary>
     public sealed record Reading(char Value, string? PhysicalKeys = null) : TypedKey
     {
         public override char Raw => Value;

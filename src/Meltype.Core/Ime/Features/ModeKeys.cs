@@ -13,17 +13,17 @@ namespace Meltype.Ime.Features;
 ///   半角/全角 (切り替えキーに無いとき): 何もしない (アプリに通すと PowerShell (PSReadLine) が @ として入れる)
 ///   英数: 英数にする (変換中なら確定してから)
 ///   かな (ひらがな/カタカナ): 日本語にする
-///   変換・無変換: 変換していないときに日本語 / 英数にする。日本語で文字を選んでいれば、変換は選んだ文字の再変換。親指シフトの配列では親指キー
+///   変換・無変換: 変換していないときに日本語 / 英数にする。親指シフトの配列では親指キー
 ///   かな・変換・無変換は、設定「入力中のキーの役割を分ける」が ON で変換中なら、変換ボックスで使う
 /// 日本語 ⇔ 英数の切り替えは、表示しているモードを入れ替える。コードの行 (英数のまま通る所) で日本語にすると、その行を日本語にする (<see cref="SessionCore.Switch"/>)。
 /// </summary>
 internal sealed class ModeKeys : StatelessMiddleware<SessionCore>
 {
     public override TurnOutput Handle(Turn<SessionCore> turn, Next<SessionCore> next) =>
-        turn.Active && turn.Key is { } key && HandleKey(turn.Core, key.Key, key.Vk, turn.Event.Field) is { } handled ? handled : next(turn);
+        turn.Active && turn.Key is { } key && HandleKey(turn.Core, key.Key, key.Vk) is { } handled ? handled : next(turn);
 
     /// <summary>入力モードを切り替えるキーとロックのキー。処理したら結果、ほかのキーなら null。</summary>
-    private static TurnOutput? HandleKey(SessionCore core, ImeKey key, int vk, ImeField? field)
+    private static TurnOutput? HandleKey(SessionCore core, ImeKey key, int vk)
     {
         var settings = core.Settings;
         var modifiers = InputModes.Modifiers(key);
@@ -45,7 +45,7 @@ internal sealed class ModeKeys : StatelessMiddleware<SessionCore>
         if (InputModes.IsLockKey(vk)) return core.PassThrough();
         if (vk == ToggleShortcut.Hankaku && !key.Ctrl && !key.Alt && !core.IsComposing) return SessionCore.Consumed;
         if (vk == VirtualKeys.OemAttn && plain) return core.Switch(false, toggle: false);
-        return vk is VirtualKeys.Kana or VirtualKeys.Convert or VirtualKeys.NonConvert && plain ? RoleKey(core, key, vk, field) : null;
+        return vk is VirtualKeys.Kana or VirtualKeys.Convert or VirtualKeys.NonConvert && plain ? RoleKey(core, key, vk) : null;
     }
 
     /// <summary>設定「入力モード切り替えキー」。入力中は変換ボックスの英字表示の切り替え。変換中は変換ボックスのキーとして使う (Shift+Space は「前の候補へ」)。</summary>
@@ -57,13 +57,11 @@ internal sealed class ModeKeys : StatelessMiddleware<SessionCore>
     }
 
     /// <summary>かな・変換・無変換。変換ボックスで使わなければ (<see cref="SessionCore.HandleRoleKey"/>)、日本語 / 英数にする。</summary>
-    private static TurnOutput? RoleKey(SessionCore core, ImeKey key, int vk, ImeField? field)
+    private static TurnOutput? RoleKey(SessionCore core, ImeKey key, int vk)
     {
         if (core.HandleRoleKey(vk) is { } role) return role;
         // 入力中の無変換は、英数キーと同じく確定してから英数にする。入力中の変換・かなは変換ボックスのキー
-        var switches = core.IsComposing ? vk == VirtualKeys.NonConvert
-            : !(vk == VirtualKeys.Convert && core.ShowsJapanese() && field?.Selection is { Length: > 0 });
-        if (!switches || IsThumbKey(core, vk)) return null;
+        if (core.IsComposing && vk != VirtualKeys.NonConvert || IsThumbKey(core, vk)) return null;
         return key.Repeat ? SessionCore.Consumed : core.Switch(vk != VirtualKeys.NonConvert, toggle: false);
     }
 

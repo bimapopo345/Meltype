@@ -250,7 +250,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
 
     /// <summary>
     /// 文字列 (漢字かな混じり) の読み (ひらがな)。かなだけなら Mozc に聞かない。逆変換できなければ null。
-    /// 再変換で呼ぶ。キャッシュせず、Mozc の応答を待つ。
+    /// キャッシュせず、Mozc の応答を待つ。
     /// </summary>
     public string? Reading(string text)
     {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-using System.Text;
 using Meltype.Conversion.Utility;
 using Meltype.Detection;
 using Meltype.Libraries.Chars;
@@ -24,7 +23,7 @@ internal abstract record StartedSentence
     public sealed record Built(List<Clause> Clauses) : StartedSentence;
 }
 
-/// <summary>変換を始める: 打ったものから文の案 (文節の並び) を組み立てる。英日の区切りの別案・ユーティリティ変換・登録した読み・ローマ字の文の変換。</summary>
+/// <summary>変換を始める: 打ったものから文の案 (文節の並び) を組み立てる。英日の区切りの別案・ユーティリティ変換・登録した読み。</summary>
 internal static class Sentences
 {
     /// <summary>
@@ -33,48 +32,6 @@ internal static class Sentences
     internal static bool HasRegisteredReading(CompositionTextState text, ConversionEnv env) =>
         !text.Options.KanaInput && text.Mode == DisplayMode.Auto && TypedText.Of(text, env).Raw is { Length: >= 2 } raw && raw.All(c => c is > ' ' and <= '~') &&
         env.Sources.UserDictionary?.Lookup(raw.ToLowerInvariant()) is { Count: > 0 };
-
-    /// <summary>ローマ字のまま入った文か (英字を含み、半角の英数字・記号・空白だけ)。</summary>
-    internal static bool IsRomajiText(string text) =>
-        text.Any(char.IsAsciiLetter) && text.All(c => c is >= ' ' and <= '~') && text.Trim().Length > 0;
-
-    /// <summary>
-    /// ローマ字の文を、打ったときと同じ判定で日本語にする。空白で区切った語ごとに英語 / 日本語を判定し (前の語が英語かも手がかりにする)、
-    /// 続く日本語の語はつなげて 1 つの文として変換する (asita no → 明日の)。英語の語は前後に空白を残す
-    /// (asita no meeting de review shimasu → 明日の meeting で review します)。
-    /// </summary>
-    internal static string ConvertRomajiText(ConversionEnv env, string text)
-    {
-        var output = new StringBuilder();
-        var kana = new StringBuilder();
-        var englishWords = 0;
-        foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-        {
-            // 前の語が日本語でも「日本語の続き」とはしない (空白で区切って打った語なので、語の途中ではない)。
-            // 英語の語が 2 語以上続いた後は、打つときと同じく英文の続き (this is + a)
-            var context = TextContext.None with { PrecedingEnglish = englishWords > 0 ? true : null, PrecedingEnglishSentence = englishWords >= 2 };
-            var typedEnv = env.ForFragment() with { Context = () => context };
-            var segments = TypedText.TypedOf(TextEdits.OfLetters(word), typedEnv).Segments();
-            var shown = TextComposer.TypedSpans(segments, env);
-            for (var i = 0; i < segments.Count; i++)
-            {
-                var segment = segments[i];
-                if (!segment.IsEnglish)
-                {
-                    kana.Append(segment.Kana);
-                    continue;
-                }
-                // 英語の語: 前の日本語をまとめて変換してから、空白で区切って足す
-                if (kana.Length > 0) output.Append(EngineClauses.Convert(env, kana.ToString(), EngineClauses.SegmentBefore(env, output.ToString()), ConversionUse.Sentence));
-                kana.Clear();
-                if (output.Length > 0 && output[^1] != ' ') output.Append(' ');
-                output.Append(shown[i].Text).Append(' ');
-            }
-            englishWords = segments.Count > 0 && segments[^1].IsEnglish ? (segments.Count == 1 ? englishWords + 1 : 1) : 0;
-        }
-        if (kana.Length > 0) output.Append(EngineClauses.Convert(env, kana.ToString(), EngineClauses.SegmentBefore(env, output.ToString()), ConversionUse.Sentence));
-        return output.ToString().TrimEnd();
-    }
 
     /// <summary>
     /// 区切りを文節にして変換する (<see cref="EngineClauses.BuildClauses"/>)。英日の区切りの別案があれば、文全体を 1 つの文節にして、案ごとの文を候補にする。

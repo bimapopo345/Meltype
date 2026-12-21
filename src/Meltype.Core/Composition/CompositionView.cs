@@ -54,6 +54,3 @@ internal readonly record struct KeyPress(int Vk, int Position, char? Ch, bool Sh
     public char? PassedChar { get; init; }
     public bool Modifier => Control || Alt || Command;
 }
-
-/// <summary>選択中の確定済みの文字と、その読み (再変換)。</summary>
-internal sealed record ReconversionSelection(string Text, string Reading);

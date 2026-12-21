@@ -18,8 +18,6 @@ internal class CoreMozcCallbacks(
     @Suppress("unused")
     fun request(requestBytes: ByteArray): ByteArray? {
         val request = requestBytes.decodeToString()
-        // 逆変換 (再変換の読み) は入力のスレッドから頼まれるので、Mozc を開き終わるのを待たずに「逆変換できない」と答える
-        if (request.startsWith("R\t") && !mozc.isInitialized()) return ByteArray(0)
         val converter = mozc.value ?: return null
         return answer(converter, request)?.encodeToByteArray()
     }

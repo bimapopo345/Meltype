@@ -95,18 +95,6 @@ public static class ProtectionTests
         Assert.Equal(6, separate[1].Start);
     }
 
-    [Fact]
-    public static void Protected_ReconversionDoesNothing()
-    {
-        var keyboard = new TypingHarness.Keyboard();
-        keyboard.Host.Selection = new ReconversionSelection("@user", "@user");
-        keyboard.Press(VirtualKeys.Convert);
-        Assert.True(keyboard.Showing is null, "日本語にする所が無いので再変換を始めない");
-        keyboard.Press(VirtualKeys.Return);
-        Assert.True(!keyboard.Host.Events.Any(e => e.StartsWith("replace:", StringComparison.Ordinal)), "選択を置き換えない");
-        Assert.Equal(0, keyboard.Host.Output.Count, "確定入力を足さない");
-    }
-
     // ---- 確定契約 (Linux/Mac アダプターと同じく ImeHost を通す) ----
 
     private static TestSession Create(LanguageMemory? languages = null, bool spaceAroundEnglish = false)

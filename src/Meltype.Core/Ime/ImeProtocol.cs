@@ -252,7 +252,7 @@ public sealed record ImeField
     public string? Before { get; init; }
     /// <summary>キャレット (変換中なら変換中の文字) より後ろ。読めなければ null。</summary>
     public string? After { get; init; }
-    /// <summary>選択している文字 (変換キーで再変換する)。選択していない・読めなければ null。</summary>
+    /// <summary>選択している文字 (開き記号の Space で囲む)。選択していない・読めなければ null。</summary>
     public string? Selection { get; init; }
     /// <summary>フロントの入力欄に変換中の文字がある。</summary>
     public bool Composing { get; init; }

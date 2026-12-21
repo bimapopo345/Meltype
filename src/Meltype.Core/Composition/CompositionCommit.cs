@@ -28,16 +28,8 @@ internal static class CompositionCommit
         var rest = all.Skip(conversion.Selected + 1).ToList();
         LearnClauses(scene.Input, done, env);
         // 確定のログ (今の場面から書く) に、確定する文節だけを出す
-        var partial = CompositionLifecycle.Update(state, scene, conversion with { Clauses = [.. conversion.Clauses.Take(conversion.Selected + 1)] });
-        if (scene.Input.Reconversion is not null)
-        {
-            // 残りの文節は、置き換えた文字の後ろに続く通常の未確定入力になる。置き換えた文字を、残りの文節を確定するときの直前の自分の確定として覚える
-            CommitReplacingSelection(state, partial, env, ChosenClause.Composed(done), "選択していた文字の再変換", noteCommit: true);
-        }
-        else
-        {
-            CommitText(state, env, ChosenClause.Composed(done));
-        }
+        CompositionLifecycle.Update(state, scene, conversion with { Clauses = [.. conversion.Clauses.Take(conversion.Selected + 1)] });
+        CommitText(state, env, ChosenClause.Composed(done));
         var input = CompositionLifecycle.Begin(state, env, scene.Input.Learning.Private);
         // 英字を主に入力する設定でも、日本語の文節を含む変換から戻した読みはかなとして扱う
         var text = rest.All(c => c.IsEnglish) ? input.Text : input.Text with { Mode = DisplayMode.Auto };
@@ -77,7 +69,7 @@ internal static class CompositionCommit
         if (scene is CompositionScene.Converting converting)
         {
             conversion = ConversionStart.SplitWholeSentence(converting.Conversion);
-            scene = CompositionLifecycle.Update(state, converting, conversion);
+            CompositionLifecycle.Update(state, converting, conversion);
         }
         var clauses = conversion?.ChosenClauses;
         // 区間分けの重みで決まらなかった確定の決まり。誤変換の報告をログから読み解けるよう、通った決まりを確定のログに書く (issue #1644)
@@ -89,14 +81,6 @@ internal static class CompositionCommit
             rules.Add("英語の文脈なので見えていた英字のまま (#127)");
         }
         var english = clauses is not null ? clauses.All(c => c.IsEnglish) : TypedText.Of(input.Text, env).IsAlphanumericAt(final: true);
-        if (input.Reconversion is not null)
-        {
-            rules.Add("選択していた文字の再変換");
-            // 学習の文脈は確定する前のキャレットの前 (確定した文字を入れる前)
-            if (clauses is not null) LearnClauses(input, clauses, env);
-            CommitReplacingSelection(state, scene, env, text + ComposedText.English(suffix), string.Join("、", rules));
-            return;
-        }
         LearnCommitted(input, clauses, env, text, english);
         CommitText(state, env, text + ComposedText.English(suffix), preserveText, string.Join("、", rules));
     }
@@ -121,17 +105,6 @@ internal static class CompositionCommit
         // 変換していない入力の読みは、英語の区間もかなに読んだもの (hello → へっぉ) なので、英語の区間があれば覚えない
         if (clauses is null ? !HasEnglishSegment(input.Text, env) : clauses.All(CompositionLearning.Learnable))
             RememberPhrase(input, env, clauses is not null ? string.Concat(clauses.Select(c => c.IsEnglish ? "" : c.Reading)) : TypedText.Of(input.Text, env).AllKana(final: true), NotationRules.Write(text, env.Settings.Punctuation), english);
-    }
-
-    /// <summary>再変換の確定: 入れた文字は、アプリが選択していた文字と置き換える。</summary>
-    private static void CommitReplacingSelection(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env, ComposedText text, string rule, bool noteCommit = false)
-    {
-        LogCommit(scene, env, text.Text, rule);
-        CompositionLifecycle.ResetContext(state);
-        // NoteCommit は CompositionOutput.Commit の前に呼ぶ (後に呼ぶと env.Output.Commits に入った text が Before に含まれ 2 重に記録される)
-        if (noteCommit) CompositionContext.NoteCommit(state, env, text);
-        CompositionOutput.Commit(env, text);
-        CompositionLifecycle.Finish(state);
     }
 
     /// <summary>

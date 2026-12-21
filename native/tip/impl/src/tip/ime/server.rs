@@ -37,7 +37,7 @@ impl Ime {
         }
         // IME を使わない欄の文字は送らない
         let readable = anchor.as_ref().filter(|_| !tsf::disabled(context));
-        // 選んでいる文字 (変換キーで再変換する)
+        // 選んでいる文字 (開き記号の Space で囲む)
         let selection = readable.filter(|_| composing.is_none()).and_then(|a| tsf::text(cookie, a, 1000));
         let surrounding = readable.and_then(|a| tsf::surrounding(cookie, a));
         Field::Read(FieldText {

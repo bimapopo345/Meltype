@@ -95,8 +95,8 @@ internal static class TypingHarness
         public bool PhysicalShift { get; set; }
         public bool CanDeleteBackward { get; set; } = true;
 
-        /// <summary>入力欄で選んでいる文字と、OS が求めたその読み (再変換)。確定した文字で置き換わる。</summary>
-        public ReconversionSelection? Selection { get; set; }
+        /// <summary>入力欄で選んでいる文字。確定した文字で置き換わる。</summary>
+        public string? Selection { get; set; }
 
         /// <summary>入力欄のキャレットの直前にある (と見なす) 確定済みの文字列。null なら入力欄の文字。</summary>
         public string? PrecedingText { get; set; }
@@ -126,7 +126,7 @@ internal static class TypingHarness
                 }
                 if (Selection is { } selection)
                 {
-                    Events.Add($"replace:{selection.Text}:{edit.Text}");
+                    Events.Add($"replace:{selection}:{edit.Text}");
                     Selection = null;
                     Document = edit.Text;
                 }
@@ -330,7 +330,6 @@ internal static class TypingHarness
                 new ConversionService(moreCandidates is null ? converter ?? Converter : new MoreCandidatesConverter(converter ?? Converter, moreCandidates)), services)
             {
                 ClassifyDirect = (letters, final, settings) => MeltypeRuntime.ClassifyDirect(_directEngine.Value, letters, final, settings),
-                ReadingOf = text => Host.Selection is { } selection && selection.Text == text ? selection.Reading : null,
                 NowPlaying = () => Host.NowPlaying,
                 Time = _time,
             }, () => Settings);
@@ -356,7 +355,7 @@ internal static class TypingHarness
                 {
                     Before = Host.Before,
                     After = Host.FollowingText,
-                    Selection = Host.Selection?.Text,
+                    Selection = Host.Selection,
                     Composing = _composing,
                     App = Code ? "Code.exe" : null,
                     Traits = Private ? [ImeTrait.Private] : [],

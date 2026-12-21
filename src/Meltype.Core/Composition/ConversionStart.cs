@@ -3,34 +3,15 @@
 
 using System.Collections.Immutable;
 using Meltype.Conversion;
-using Meltype.Notation;
 
 namespace Meltype.Composition;
 
 /// <summary>
 /// 変換を始める: <see cref="Sentences.Start"/> の文節に、前に選んだ候補 (<see cref="CompositionInput.KeptChoices"/>) を当てて変換にする。
-/// 文全体の文節を選んでいる案の文節に分ける。ローマ字の再変換を始める。キーや表示の処理は呼ばない。
+/// 文全体の文節を選んでいる案の文節に分ける。キーや表示の処理は呼ばない。
 /// </summary>
 internal static class ConversionStart
 {
-    /// <summary>
-    /// ローマ字のまま入った文を選んで変換キーを押したとき (Meltype が止まっていた・ターミナルで打った: issue #288)。
-    /// Meltype の判定で日本語の所だけを日本語にした文を候補として見せ、Enter で選んだ文字と置き換える。
-    /// 候補は 日本語にした文 → 選んだままの文。日本語にする所が無ければ何もしない。
-    /// </summary>
-    internal static void StartRomajiReconversion(CompositionState state, CompositionEnv env, ReconversionSelection selection)
-    {
-        var converted = Sentences.ConvertRomajiText(env, selection.Text);
-        if (converted == selection.Text)
-        {
-            Diagnostics.Log.Info("再変換: 選んだ文字に、日本語にする所がありませんでした。");
-            return;
-        }
-        var begun = CompositionLifecycle.Begin(state, env, reconversion: selection);
-        var input = CompositionLifecycle.UpdateInput(state, begun, begun with { Text = begun.Text.AppendReading(converted) with { Mode = DisplayMode.Hiragana } }).Input;
-        CompositionLifecycle.Convert(state, input, new Conversion([new Clause.Japanese(converted, [converted, selection.Text])], ConversionTrigger.Other, preferJapanese: false));
-    }
-
     /// <summary>区切りを文節にして変換する (<see cref="Sentences.Start"/>)。</summary>
     internal static CompositionScene.Converting? StartConversion(CompositionState state, CompositionInput input, CompositionEnv env, ConversionTrigger trigger = ConversionTrigger.Other, bool preferJapanese = false)
         => CompositionLifecycle.Convert(state, input, BuildConversion(input, env, trigger, preferJapanese, state.Direct));
@@ -102,15 +83,4 @@ internal static class ConversionStart
     /// <summary>文節の読み (英語の文節は打った英字)。文全体の文節は、選んでいる案の読み。</summary>
     internal static string Reading(ChosenClause clause) =>
         clause.Clause is Clause.Whole whole && SelectedAlternative(whole, clause) is { } selected ? string.Concat(selected.Select(c => c.Reading)) : clause.Reading;
-
-    /// <summary>
-    /// 選択中の確定済みの文字と、その読み。ローマ字のまま入った文 (kyouhaiitenki) は、読みにせずにそのまま渡す (Meltype の判定で日本語にする: issue #288)。
-    /// 読みの句読点は 、。 にする。
-    /// </summary>
-    internal static ReconversionSelection? ReconversionSelectionNow(CompositionEnv env)
-    {
-        if (env.Selection is not { Length: > 0 } text) return null;
-        var reading = Sentences.IsRomajiText(text) ? text : env.ReadingOf(text) is { } read ? NotationRules.Read(read, env.Settings.Punctuation) : null;
-        return reading is { Length: > 0 } ? new ReconversionSelection(text, reading) : null;
-    }
 }

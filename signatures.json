@@ -1111,6 +1111,18 @@
         "url": "https://github.com/meltype/Meltype/blob/685d486e34df47dedb5620dcca66f99f4893ccc7/CLA.md",
         "sha256": "96e643edb2b392d3efff3af586169774e7168404f854e005673168cfc564e559"
       }
+    },
+    {
+      "login": "nagato-shiratana",
+      "id": 179361180,
+      "version": 2,
+      "pullRequest": 3425,
+      "comment": "https://github.com/meltype/Meltype/pull/3425#issuecomment-7914751307",
+      "createdAt": "2026-12-21T14:09:18Z",
+      "text": {
+        "url": "https://github.com/meltype/Meltype/blob/68c0e12ba266e7d04cbea99bdf9fc885b950132d/CLA.md",
+        "sha256": "96e643edb2b392d3efff3af586169774e7168404f854e005673168cfc564e559"
+      }
     }
   ]
 }

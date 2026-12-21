@@ -992,7 +992,7 @@ public static class ZenzaiConverterTests
             ("100%nihongo", "100%日本語"),
             ("#hasshuha", "#ハッシュは"),
             ("c++nyuumon", "c++入門"),
-            // かなのすぐ後ろの ? ! は、全角の ？ ！ を付けて変換エンジンに渡す
+            // かなのすぐ後ろの ? ! は、全角の ？ ！ を付けて変換エンジンに渡す (打った記号で Zenzai に届くのはこの 2 つだけ)
             ("nanndesuka?", "なんですか？"),
             ("sugoi!", "すごい！"),
         })

@@ -15,6 +15,8 @@ public enum InstallSource
     Other,
     /// <summary>Windows のインストーラー (winget で入れたときも同じ)。Meltype が新しい版をダウンロードして入れ替える。</summary>
     WindowsInstaller,
+    /// <summary>ソースからビルドした版 (linux/build-cli.sh --install などで入れたもの)。リリースでなく、ソースを更新してビルドし直す。</summary>
+    SelfBuilt,
     Homebrew,
     Apt,
     Dnf,
@@ -28,9 +30,14 @@ public static class InstallSources
     /// <summary>Homebrew の置き場所 (Apple シリコンと Intel)。</summary>
     private static readonly ImmutableArray<string> HomebrewPrefixes = ["opt/homebrew", "usr/local"];
 
-    /// <summary>この Meltype の入れ方。</summary>
+    /// <summary>
+    /// この Meltype の入れ方。リリース (タグ) でないビルドは版にコミット ID が付く (<see cref="ProjectInfo.BuildCommit"/>) ので、ソースからのビルドとみなす
+    /// (linux/build-cli.sh --install は .deb・.rpm を入れるので、パッケージのデータベースでは apt・dnf に見える)。
+    /// Nix は .git の無いソースからビルドするので、コミット ID が付かない。
+    /// </summary>
     public static InstallSource Current =>
-        OperatingSystem.IsWindows()
+        ProjectInfo.BuildCommit is not null ? InstallSource.SelfBuilt
+        : OperatingSystem.IsWindows()
             ? AppPaths.IsPortable ? InstallSource.Other : InstallSource.WindowsInstaller
             : Detect("/", AppContext.BaseDirectory, Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsMacOS(), OperatingSystem.IsLinux());
 
@@ -81,8 +88,8 @@ public static class InstallSources
         // 登録した remote は fcitx5 の Flatpak のサンドボックスの中から読めないので、今の版がプレリリースかで決める
         // (プレリリースのチャンネルで正式版に更新した後は、次のプレリリース版を通知しない。flatpak update では更新される)
         InstallSource.Flatpak => ProjectInfo.IsPrerelease(version),
-        // flake は main を追うので、リリースのチャンネルが無い
-        InstallSource.Nix => false,
+        // flake とソースからのビルドは main などのソースを使うので、リリースのチャンネルが無い
+        InstallSource.Nix or InstallSource.SelfBuilt => false,
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
     };
 
@@ -103,6 +110,7 @@ public static class InstallSources
     {
         InstallSource.WindowsInstaller => new UpdateRoute.Download(),
         InstallSource.Other => new UpdateRoute.ReleasePage(),
+        InstallSource.SelfBuilt => new UpdateRoute.Rebuild(),
         InstallSource.Homebrew => new UpdateRoute.Command($"brew upgrade --cask {(prerelease ? "meltype@pre" : "meltype")}", null),
         InstallSource.Apt => new UpdateRoute.Command("sudo apt update && sudo apt upgrade", FromFile),
         InstallSource.Dnf => new UpdateRoute.Command("sudo dnf upgrade", FromFile),
@@ -123,6 +131,9 @@ public abstract record UpdateRoute
 
     /// <summary>リリースのページから入れ直してもらう。</summary>
     public sealed record ReleasePage : UpdateRoute;
+
+    /// <summary>ソースを更新してビルドし直してもらう (リリースは確認しない)。</summary>
+    public sealed record Rebuild : UpdateRoute;
 
     /// <summary>更新のコマンド (コピーして端末で実行してもらう) と、その後にすること。</summary>
     public sealed record Command(string Text, string? After) : UpdateRoute;

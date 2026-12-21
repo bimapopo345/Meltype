@@ -119,6 +119,16 @@ public static class InstallSourceTests
     }
 
     [Fact]
+    public static void IncludesPrereleases_OfSelfBuilt_IsFalse()
+    {
+        // ソースからのビルドは、設定・版・登録したチャンネルによらず、リリースを確認しない
+        using var root = new TempDirectory();
+        root.Write("etc/yum.repos.d/meltype-pre.repo", "[meltype-pre]\n");
+        Assert.False(Prerelease(InstallSource.SelfBuilt, root, setting: true, version: "1.9.1-pre.1"));
+        Assert.False(InstallSources.DeliveredByMeltype(InstallSource.SelfBuilt));
+    }
+
+    [Fact]
     public static void IncludesPrereleases_OfFlatpak_FollowsTheVersion()
     {
         // Flatpak の remote は fcitx5 のサンドボックスの中から読めないので、今の版がプレリリースかで決める
@@ -137,6 +147,7 @@ public static class InstallSourceTests
             {
                 case InstallSource.WindowsInstaller: Assert.True(route is UpdateRoute.Download, source.ToString()); break;
                 case InstallSource.Other: Assert.True(route is UpdateRoute.ReleasePage, source.ToString()); break;
+                case InstallSource.SelfBuilt: Assert.True(route is UpdateRoute.Rebuild, source.ToString()); break;
                 default: Assert.True(route is UpdateRoute.Command { Text.Length: > 0 }, source.ToString()); break;
             }
         }

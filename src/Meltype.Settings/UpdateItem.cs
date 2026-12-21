@@ -47,6 +47,17 @@ internal static class UpdateItem
         var source = InstallSources.Current;
         var prerelease = InstallSources.IncludesPrereleases(source, settings.UpdatePrerelease);
         var route = InstallSources.Route(source, prerelease);
+        if (route is UpdateRoute.Rebuild && ProjectInfo.BuildCommit is { } commit)
+        {
+            Pages.Show(message, $"Meltype {ProjectInfo.WithCommit(current)} はソースからビルドした版です。新しい版は、ソースを更新してビルドし直してください。");
+            var compare = $"{ProjectInfo.SourceUrl}/compare/{commit}...main";
+            result.Children.Add(Pages.Row(SettingEditors.Button("main との差分を開く", async () =>
+            {
+                if (!await owner.Launcher.LaunchUriAsync(new Uri(compare)))
+                    Pages.Show(message, $"ブラウザーを開けませんでした。{compare} を開いてください。", error: true);
+            })));
+            return;
+        }
         if (route is UpdateRoute.Download)
         {
             Pages.Show(message, "確認しています。新しい版があれば、ダウンロードまでするので数分かかることがあります。");

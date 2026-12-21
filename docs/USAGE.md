@@ -231,8 +231,6 @@ macOS と Linux では、登録した CapsLock で切り替えると CapsLock �
 
 `dictionaries/romaji.txt` ([データフォルダー](#データと学習) 内) に、1 行に `綴り<Tab>かな` を書くと、その綴りで打てます。組み込みの綴りより優先され、Meltype を起動し直すと効きます。たとえば `; っ`、`: ー`、`z/ …`、`z. ……`、`z- ―` をそれぞれ別の行に書けます。AZIK の一部を書いた見本が [romaji-azik-sample.txt](romaji-azik-sample.txt) にあります。
 
-英語 (US) 配列で JIS かなを使うときも、キーの位置でかなを入力します。<kbd>&#96;</kbd> で「ろ」、<kbd>\</kbd> で「む」、<kbd>Shift</kbd> + <kbd>-</kbd> で「ー」が入ります。
-
 <a name="ほかの-ime-から移るとき"></a>
 
 ## ほかの IME から移るとき

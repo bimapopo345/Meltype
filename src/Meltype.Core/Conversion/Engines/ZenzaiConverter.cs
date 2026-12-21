@@ -280,20 +280,9 @@ internal sealed partial class ZenzaiConverter : IKanjiConverter, IDisposable
     internal static string Prompt(string hiragana, string? context)
     {
         var sb = new StringBuilder();
-        if (!string.IsNullOrEmpty(context)) sb.Append(ContextMark).Append(ToHalfWidth(context));
-        return sb.Append(InputMark).Append(ToKatakana(ToHalfWidth(hiragana))).Append(OutputMark).ToString();
+        if (!string.IsNullOrEmpty(context)) sb.Append(ContextMark).Append(context);
+        return sb.Append(InputMark).Append(ToKatakana(hiragana)).Append(OutputMark).ToString();
     }
-
-    /// <summary>
-    /// 全角の英数字・記号 (！〜～) を半角にする。zenz は全角の ＊ ＃ ％ Ａ などを読めず、読みに無い字を出す (＊にほんご＊ → ô日本語瑤: issue #2231) が、半角なら読める。
-    /// 読みの記号は全角になっている (ローマ字の * を ＊ にする) ので、zenz に渡す前に半角にする。答えの記号は、CompositionController が読みの記号に戻す。
-    /// </summary>
-    internal static string ToHalfWidth(string text) =>
-        string.Create(text.Length, text, static (span, source) =>
-        {
-            for (var i = 0; i < source.Length; i++)
-                span[i] = source[i] is >= '！' and <= '～' ? (char)(source[i] - 0xFEE0) : source[i];
-        });
 
     internal static string ToKatakana(string text) =>
         string.Create(text.Length, text, static (span, source) =>

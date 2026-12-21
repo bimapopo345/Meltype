@@ -29,6 +29,8 @@ public static class SettingsCatalog
             .Where(p => !AppPaths.IsPortable || p.Name != nameof(Settings.Mode))
             // パッケージマネージャーで入れたときは、プレリリース版も含めるかを登録したチャンネルで決める (InstallSources.IncludesPrereleases)
             .Where(p => p.Name != nameof(Settings.UpdatePrerelease) || InstallSources.DeliveredByMeltype(InstallSources.Current))
+            // 自動更新は Windows のインストール版だけ (ポータブル版とソースからのビルドは、リリースで置き換えない)
+            .Where(p => p.Name != nameof(Settings.AutoUpdate) || InstallSources.Current == InstallSource.WindowsInstaller)
             .Select(p => (Property: p, Category: p.GetCustomAttribute<CategoryAttribute>()?.Category ?? ""))
             .GroupBy(p => p.Category)
             .Select(g => (g.Key, (IReadOnlyList<SettingItem>)g.Select(p => new SettingItem(

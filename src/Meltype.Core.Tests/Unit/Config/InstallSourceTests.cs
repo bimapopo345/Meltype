@@ -91,6 +91,18 @@ public static class InstallSourceTests
             Assert.False(Prerelease(InstallSource.Dnf, root));
             root.Write("etc/yum.repos.d/meltype-pre.repo", "[meltype-pre]\n");
             Assert.True(Prerelease(InstallSource.Dnf, root, setting: false));
+            root.Write("etc/yum.repos.d/meltype-pre.repo", "[meltype-pre]\nenabled=0\n");
+            Assert.False(Prerelease(InstallSource.Dnf, root), "無効にしたプレリリースのリポジトリ");
+        }
+        using (var root = new TempDirectory())
+        {
+            // コメントにした行・無効にした段落は登録に数えない
+            root.Write("etc/apt/sources.list", "# deb https://pkg.meltype.moe/pre/apt stable main\ndeb https://pkg.meltype.moe/apt stable main\n");
+            root.Write("etc/apt/sources.list.d/meltype.sources",
+                "Types: deb\nURIs: https://pkg.meltype.moe/apt\n\nTypes: deb\nURIs: https://pkg.meltype.moe/pre/apt\nEnabled: no\n");
+            Assert.False(Prerelease(InstallSource.Apt, root));
+            root.Write("etc/apt/sources.list.d/meltype.sources", "Types: deb\n# URIs: https://pkg.meltype.moe/apt\nURIs: https://pkg.meltype.moe/pre/apt\n");
+            Assert.True(Prerelease(InstallSource.Apt, root));
         }
         using (var root = new TempDirectory())
         {

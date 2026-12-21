@@ -82,8 +82,9 @@ public static class InstallSources
     {
         InstallSource.WindowsInstaller or InstallSource.Other => setting,
         InstallSource.Homebrew => HomebrewCask(root) == "meltype@pre",
-        InstallSource.Apt => AptSources(root).Any(text => text.Contains("pkg.meltype.moe/pre/apt", StringComparison.Ordinal)),
-        InstallSource.Dnf => File.Exists(Path.Combine(root, "etc/yum.repos.d/meltype-pre.repo")),
+        InstallSource.Apt => AptSources(root).Any(line => line.Contains("pkg.meltype.moe/pre/apt", StringComparison.Ordinal)),
+        InstallSource.Dnf => File.Exists(Path.Combine(root, "etc/yum.repos.d/meltype-pre.repo"))
+            && !File.ReadLines(Path.Combine(root, "etc/yum.repos.d/meltype-pre.repo")).Any(line => line.Replace(" ", "", StringComparison.Ordinal) == "enabled=0"),
         InstallSource.Pacman => File.Exists(Path.Combine(root, "etc/pacman.conf")) && File.ReadLines(Path.Combine(root, "etc/pacman.conf")).Any(line => line.Trim() == "[meltype-pre]"),
         // 登録した remote は fcitx5 の Flatpak のサンドボックスの中から読めないので、今の版がプレリリースかで決める
         // (プレリリースのチャンネルで正式版に更新した後は、次のプレリリース版を通知しない。flatpak update では更新される)
@@ -93,13 +94,30 @@ public static class InstallSources
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
     };
 
-    /// <summary>apt のリポジトリの登録 (sources.list と sources.list.d の .sources・.list) の中身。</summary>
+    /// <summary>
+    /// apt のリポジトリの有効な登録 (sources.list と sources.list.d の .list の行と、.sources の段落)。
+    /// コメントにした行と Enabled: no の段落は除く (プレリリースのチャンネルの行をコメントにして戻した人もいる)。
+    /// </summary>
     private static IEnumerable<string> AptSources(string root)
     {
         var list = Path.Combine(root, "etc/apt/sources.list");
         var directory = Path.Combine(root, "etc/apt/sources.list.d");
         var files = (Directory.Exists(directory) ? Directory.EnumerateFiles(directory) : []).Append(list);
-        return files.Where(file => File.Exists(file) && Path.GetExtension(file) is ".sources" or ".list").Select(File.ReadAllText);
+        foreach (var file in files.Where(file => File.Exists(file) && Path.GetExtension(file) is ".sources" or ".list"))
+        {
+            var lines = File.ReadLines(file).Select(line => line.Trim()).Where(line => !line.StartsWith('#'));
+            if (Path.GetExtension(file) == ".list")
+            {
+                foreach (var line in lines) yield return line;
+                continue;
+            }
+            // .sources (deb822) は空行で段落を分ける
+            foreach (var paragraph in string.Join('\n', lines).Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+            {
+                var disabled = paragraph.Split('\n').Any(line => line.Replace(" ", "", StringComparison.Ordinal).Equals("Enabled:no", StringComparison.OrdinalIgnoreCase));
+                if (!disabled) yield return paragraph;
+            }
+        }
     }
 
     /// <summary>パッケージのデータベースでは、リポジトリから入れたかファイルから入れたかを見分けられない。ファイルから入れたときは、コマンドで更新されない。</summary>

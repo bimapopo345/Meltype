@@ -27,6 +27,8 @@ public static class SettingsCatalog
             .Where(p => p.GetCustomAttribute<PlatformsAttribute>() is not { } platforms || platforms.Platforms.HasFlag(platform))
             // ポータブル版は Meltype IME を登録しないので、動作モードを選ばせない
             .Where(p => !AppPaths.IsPortable || p.Name != nameof(Settings.Mode))
+            // パッケージマネージャーで入れたときは、プレリリース版も含めるかを登録したチャンネルで決める (InstallSources.IncludesPrereleases)
+            .Where(p => p.Name != nameof(Settings.UpdatePrerelease) || InstallSources.DeliveredByMeltype(InstallSources.Current))
             .Select(p => (Property: p, Category: p.GetCustomAttribute<CategoryAttribute>()?.Category ?? ""))
             .GroupBy(p => p.Category)
             .Select(g => (g.Key, (IReadOnlyList<SettingItem>)g.Select(p => new SettingItem(

@@ -17,9 +17,9 @@ internal static class CustomEditors
         ToggleSwitch? toggle = null;
         toggle = SettingEditors.Switch((bool)context.Value!, async on =>
         {
-            if (on && !await Dialogs.Ask(context.Owner, "プレリリース版の自動更新",
+            if (on && !await Dialogs.Ask(context.Owner, "プレリリース版の更新",
                     "プレリリース版は、正式版の前に試してもらうための版です。不具合や動作の不安定さが含まれることがあります。\n\n" +
-                    "プレリリース版も自動で更新するようにしますか？ (あとから OFF に戻せます)", ok: "有効にする"))
+                    "プレリリース版も更新の対象にしますか？ (あとから OFF に戻せます)", ok: "有効にする"))
             {
                 toggle!.IsChecked = false;
                 return;

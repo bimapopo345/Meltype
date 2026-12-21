@@ -102,6 +102,8 @@ brew install --cask meltype/Meltype/meltype@pre
 
 正式版に戻すときは、`meltype@pre` を外して `meltype` を入れます。
 
+ZIP・DMG で入れたときは、設定の「更新」→「プレリリース版も含める」を ON にすると、「今すぐ更新を確認」がプレリリース版も確認します。
+
 <a name="使い方"></a>
 
 ## 使い方

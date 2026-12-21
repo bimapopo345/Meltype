@@ -14,6 +14,140 @@ index 0981fa1..2a6b0dc 100644
    if constexpr (port::IsChromeos()) {
      // TODO(toka): Must use passed in user profile dir which passed in. If mojo
      // platform the user profile is determined on runtime.
+diff --git a/src/engine/BUILD.bazel b/src/engine/BUILD.bazel
+index 40a1058..021bed8 100644
+--- a/src/engine/BUILD.bazel
++++ b/src/engine/BUILD.bazel
+@@ -215,6 +215,7 @@ mozc_cc_library(
+         "//converter:converter_interface",
+         "//converter:immutable_converter",
+         "//converter:immutable_converter_interface",
++        "//converter:segments",
+         "//data_manager",
+         "//dictionary:user_dictionary",
+         "//prediction:predictor",
+@@ -223,6 +224,7 @@ mozc_cc_library(
+         "//protocol:engine_builder_cc_proto",
+         "//rewriter",
+         "//rewriter:rewriter_interface",
++        "@com_google_absl//absl/container:flat_hash_set",
+         "@com_google_absl//absl/log",
+         "@com_google_absl//absl/log:check",
+         "@com_google_absl//absl/status",
+diff --git a/src/engine/engine.cc b/src/engine/engine.cc
+index 70719c9..aecd5d2 100644
+--- a/src/engine/engine.cc
++++ b/src/engine/engine.cc
+@@ -38,10 +38,14 @@
+ #include "absl/status/status.h"
+ #include "absl/status/statusor.h"
+ #include "absl/strings/string_view.h"
++#include "absl/container/flat_hash_set.h"
++#include "absl/strings/str_cat.h"
++#include "converter/candidate.h"
+ #include "converter/converter.h"
+ #include "converter/converter_interface.h"
+ #include "converter/immutable_converter.h"
+ #include "converter/immutable_converter_interface.h"
++#include "converter/segments.h"
+ #include "data_manager/data_manager.h"
+ #include "dictionary/user_dictionary.h"
+ #include "engine/data_loader.h"
+@@ -49,6 +53,7 @@
+ #include "engine/modules.h"
+ #include "engine/supplemental_model_interface.h"
+ #include "prediction/predictor.h"
++#include "protocol/commands.pb.h"
+ #include "protocol/engine_builder.pb.h"
+ #include "rewriter/rewriter.h"
+ #include "rewriter/rewriter_interface.h"
+@@ -195,4 +200,54 @@ void Engine::ImportUserDictionary(std::string name, std::string tsv) {
+   }
+ }
+ 
++// Meltype: the realtime conversion of the predictor (ImmutableConverter with
++// PREDICTION) ranks the whole sentence, combining the segmentation and the
++// candidates of each segment. Rewriters are not applied.
++bool Engine::ConvertSentences(absl::string_view key, int max_sentences,
++                              commands::Output* output) const {
++  if (!converter_ || key.empty() || max_sentences <= 0) {
++    return false;
++  }
++  ConversionOptions options;
++  options.request_type = RequestType::PREDICTION;
++  options.max_conversion_candidates_size = max_sentences;
++  options.create_partial_candidates = false;
++  Segments segments;
++  segments.InitForConvert(key);
++  if (!converter_->immutable_converter().Convert(options, &segments) ||
++      segments.conversion_segments_size() != 1) {
++    return false;
++  }
++  const Segment& segment = segments.conversion_segment(0);
++  // Candidates that differ only in the POS have the same segments.
++  absl::flat_hash_set<std::string> seen;
++  for (size_t i = 0; i < segment.candidates_size(); ++i) {
++    const converter::Candidate& candidate = segment.candidate(i);
++    commands::Output::SentenceCandidate sentence;
++    std::string keys;
++    for (const auto& inner : candidate.inner_segments()) {
++      auto* added = sentence.add_segment();
++      added->set_key(inner.GetKey());
++      added->set_value(inner.GetValue());
++      absl::StrAppend(&keys, inner.GetKey());
++    }
++    // A candidate without inner segments (or with ones that do not cover the
++    // key) is returned as one segment.
++    if (keys != candidate.key) {
++      sentence.clear_segment();
++      auto* whole = sentence.add_segment();
++      whole->set_key(candidate.key);
++      whole->set_value(candidate.value);
++    }
++    std::string signature;
++    for (const auto& s : sentence.segment()) {
++      absl::StrAppend(&signature, s.key(), "\t", s.value(), "\n");
++    }
++    if (seen.insert(signature).second) {
++      *output->add_sentence_candidates() = std::move(sentence);
++    }
++  }
++  return true;
++}
++
+ }  // namespace mozc
+diff --git a/src/engine/engine.h b/src/engine/engine.h
+index 73aad22..22fa011 100644
+--- a/src/engine/engine.h
++++ b/src/engine/engine.h
+@@ -131,6 +131,9 @@ class Engine : public EngineInterface {
+ 
+   void ImportUserDictionary(std::string name, std::string tsv) override;
+ 
++  bool ConvertSentences(absl::string_view key, int max_sentences,
++                        commands::Output* output) const override;
++
+   void SetAlwaysWaitForTesting(bool value) { always_wait_for_testing_ = value; }
+ 
+  private:
+diff --git a/src/engine/engine_interface.h b/src/engine/engine_interface.h
+index eaac03d..28d8d64 100644
+--- a/src/engine/engine_interface.h
++++ b/src/engine/engine_interface.h
+@@ -113,6 +113,13 @@ class EngineInterface {
+ 
+   virtual void ImportUserDictionary(std::string name, std::string tsv) {}
+ 
++  // Meltype: fills output->sentence_candidates with the whole-sentence N-best
++  // of key (at most max_sentences). Returns false if it cannot convert.
++  virtual bool ConvertSentences(absl::string_view key, int max_sentences,
++                                commands::Output* output) const {
++    return false;
++  }
++
+  protected:
+   EngineInterface() = default;
+ };
 diff --git a/src/ipc/ipc.h b/src/ipc/ipc.h
 index 5ce8650..34ada2d 100644
 --- a/src/ipc/ipc.h
@@ -190,3 +324,83 @@ index 1fa9e25..86d89b7 100644
  
 -#endif  // __linux__
 +#endif  // __linux__ || __APPLE__
+diff --git a/src/protocol/commands.proto b/src/protocol/commands.proto
+index b0c1e6c..f85a94d 100644
+--- a/src/protocol/commands.proto
++++ b/src/protocol/commands.proto
+@@ -1134,9 +1134,18 @@ message Input {
+     // When new command is added, the command should use below number
+     // and NUM_OF_COMMANDS should be incremented.
+     NUM_OF_COMMANDS = 33;
++
++    // Meltype: returns the whole-sentence N-best of sentences_key in
++    // Output.sentence_candidates. No session is used.
++    CONVERT_SENTENCES = 1001;
+   }
+   required CommandType type = 1;
+ 
++  // Meltype: the reading (hiragana) and the maximum number of sentences for
++  // CONVERT_SENTENCES.
++  optional string sentences_key = 1001;
++  optional int32 max_sentences = 1002;
++
+   // Session ID created by CREATE_SESSION.
+   optional uint64 id = 2 [jstype = JS_STRING];
+ 
+@@ -1353,6 +1362,17 @@ message DeletionRange {
+ message Output {
+   optional uint64 id = 1 [jstype = JS_STRING];
+ 
++  // Meltype: the result of CONVERT_SENTENCES. Each sentence is a list of
++  // segments (the reading and the value), in the order of the ranking.
++  message SentenceCandidate {
++    message Segment {
++      optional string key = 1;
++      optional string value = 2;
++    }
++    repeated Segment segment = 1;
++  }
++  repeated SentenceCandidate sentence_candidates = 1001;
++
+   // This variable is going to be obsolete. Please use status(13) instead.
+   optional CompositionMode mode = 2;
+ 
+diff --git a/src/session/session_handler.cc b/src/session/session_handler.cc
+index 0d8dd6f..8eedfbb 100644
+--- a/src/session/session_handler.cc
++++ b/src/session/session_handler.cc
+@@ -268,6 +268,12 @@ bool SessionHandler::AddUserHistory(commands::Command* command) {
+                                  user_history_data.value());
+ }
+ 
++bool SessionHandler::ConvertSentences(commands::Command* command) {
++  return engine_->ConvertSentences(command->input().sentences_key(),
++                                   command->input().max_sentences(),
++                                   command->mutable_output());
++}
++
+ bool SessionHandler::GetConfig(commands::Command* command) {
+   MOZC_VLOG(1) << "Getting config";
+   *command->mutable_output()->mutable_config() =
+@@ -383,6 +389,9 @@ bool SessionHandler::EvalCommand(commands::Command* command) {
+     case commands::Input::GET_SERVER_VERSION:
+       eval_succeeded = GetServerVersion(command);
+       break;
++    case commands::Input::CONVERT_SENTENCES:
++      eval_succeeded = ConvertSentences(command);
++      break;
+     default:
+       eval_succeeded = false;
+   }
+diff --git a/src/session/session_handler.h b/src/session/session_handler.h
+index b6dd277..87f10af 100644
+--- a/src/session/session_handler.h
++++ b/src/session/session_handler.h
+@@ -114,6 +114,7 @@ class SessionHandler {
+   bool Cleanup(commands::Command* command);
+   bool ImportUserDictionary(commands::Command* command);
+   bool AddUserHistory(commands::Command* command);
++  bool ConvertSentences(commands::Command* command);
+   bool SendEngineReloadRequest(commands::Command* command);
+   bool NoOperation(commands::Command* command);
+   bool ReloadSupplementalModel(commands::Command* command);

@@ -66,20 +66,20 @@ if ! command -v "$python" >/dev/null 2>&1; then
     exit 1
 fi
 
-# Core (src/Meltype.Core) が使う Mozc の命令と品詞の表の写し (native/mozc/src) が、この版の Mozc と同じか確かめる。
-# 違えば Core が Mozc と違う形でやり取りするので止める。
-(cd "$here/src" && find . -type f) | while read -r copy; do
-    if ! cmp -s "$here/src/$copy" "$src/$copy"; then
-        echo "エラー: native/mozc/src/${copy#./} が Mozc ($commit) の src/${copy#./} と違います。Mozc のファイルで置き換えてください。" >&2
-        exit 1
-    fi
-done
-
-# Meltype のプロファイルと IPC を使うパッチ (mozc.patch) を当てる。前に当てたものは戻してから当てる (パッチの変更を反映する)
+# Meltype のパッチ (mozc.patch) を当てる。前に当てたものは戻してから当てる (パッチの変更を反映する)
 patched=()
 while IFS=$'\t' read -r _ _ file; do patched+=("$file"); done < <(git -C "$mozc" apply --numstat "$here/mozc.patch")
 git -C "$mozc" checkout -q HEAD -- "${patched[@]}"
 git -C "$mozc" apply "$here/mozc.patch"
+
+# Core (src/Meltype.Core) が使う Mozc の命令と品詞の表の写し (native/mozc/src) が、パッチを当てたこの版の Mozc と同じか確かめる。
+# 違えば Core が Mozc と違う形でやり取りするので止める。
+(cd "$here/src" && find . -type f) | while read -r copy; do
+    if ! cmp -s "$here/src/$copy" "$src/$copy"; then
+        echo "エラー: native/mozc/src/${copy#./} が、パッチを当てた Mozc ($commit) の src/${copy#./} と違います。そのファイルで置き換えてください。" >&2
+        exit 1
+    fi
+done
 
 cd "$src"
 # Bazelisk が取ってくる Bazel を BAZEL_SHA256 の SHA-256 で確かめる

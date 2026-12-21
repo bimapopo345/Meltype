@@ -1134,8 +1134,17 @@ message Input {
     // When new command is added, the command should use below number
     // and NUM_OF_COMMANDS should be incremented.
     NUM_OF_COMMANDS = 33;
+
+    // Meltype: returns the whole-sentence N-best of sentences_key in
+    // Output.sentence_candidates. No session is used.
+    CONVERT_SENTENCES = 1001;
   }
   required CommandType type = 1;
+
+  // Meltype: the reading (hiragana) and the maximum number of sentences for
+  // CONVERT_SENTENCES.
+  optional string sentences_key = 1001;
+  optional int32 max_sentences = 1002;
 
   // Session ID created by CREATE_SESSION.
   optional uint64 id = 2 [jstype = JS_STRING];
@@ -1352,6 +1361,17 @@ message DeletionRange {
 // Next ID: 27
 message Output {
   optional uint64 id = 1 [jstype = JS_STRING];
+
+  // Meltype: the result of CONVERT_SENTENCES. Each sentence is a list of
+  // segments (the reading and the value), in the order of the ranking.
+  message SentenceCandidate {
+    message Segment {
+      optional string key = 1;
+      optional string value = 2;
+    }
+    repeated Segment segment = 1;
+  }
+  repeated SentenceCandidate sentence_candidates = 1001;
 
   // This variable is going to be obsolete. Please use status(13) instead.
   optional CompositionMode mode = 2;

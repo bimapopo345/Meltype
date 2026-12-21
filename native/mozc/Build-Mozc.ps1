@@ -132,7 +132,10 @@ foreach ($name in @('dictionary_ut.txt', 'dictionary_meltype.txt')) {
     [IO.File]::WriteAllText((Join-Path $src "data\dictionary_oss\$name"), '')
 }
 
-# Core (src\Meltype.Core) が使う Mozc の命令と品詞の表の写し (native\mozc\src) が、この版の Mozc と同じか確かめる。
+# Meltype のパッチ (mozc.patch) を当てる
+Invoke-Native git @('-C', $MozcSource, 'apply', $patch) 'mozc.patch を当てられませんでした。'
+
+# Core (src\Meltype.Core) が使う Mozc の命令と品詞の表の写し (native\mozc\src) が、パッチを当てたこの版の Mozc と同じか確かめる。
 # 違えば Core が Mozc と違う形でやり取りするので止める (build-mozc.sh と同じ)。
 $copies = Join-Path $here 'src'
 foreach ($copy in Get-ChildItem -LiteralPath $copies -File -Recurse) {
@@ -140,12 +143,9 @@ foreach ($copy in Get-ChildItem -LiteralPath $copies -File -Recurse) {
     $original = Join-Path $src $relative
     if (-not (Test-Path -LiteralPath $original) -or
         [Convert]::ToBase64String([IO.File]::ReadAllBytes($copy.FullName)) -ne [Convert]::ToBase64String([IO.File]::ReadAllBytes($original))) {
-        throw "native\mozc\src\$relative が Mozc ($commit) の src\$relative と違います。Mozc のファイルで置き換えてください。"
+        throw "native\mozc\src\$relative が、パッチを当てた Mozc ($commit) の src\$relative と違います。そのファイルで置き換えてください。"
     }
 }
-
-# Meltype のプロファイルを使うパッチ (mozc.patch) を当てる
-Invoke-Native git @('-C', $MozcSource, 'apply', $patch) 'mozc.patch を当てられませんでした。'
 
 Push-Location $src
 try {

@@ -89,6 +89,14 @@ mozc.overrideAttrs (old: {
   # BUILD.bazel への足し方は native/mozc/build-mozc.sh と同じ
   postPatch = ''
     cd src
+    # Core が使う Mozc の命令と品詞の表の写しが、パッチを当てた Mozc と同じか確かめる (build-mozc.sh と同じ)
+    copies=${../../native/mozc/src}
+    for copy in $(cd "$copies" && find . -type f); do
+      if ! cmp -s "$copies/$copy" "$copy"; then
+        echo "native/mozc/src/''${copy#./} が、パッチを当てた Mozc の src/''${copy#./} と違います。" >&2
+        exit 1
+      fi
+    done
     ${mozc.passthru.setupBazelVendor vendorDeps}
     for name in dictionary_ut.txt dictionary_meltype.txt; do
       sed -i -E "s/^( *)\"dictionary09\\.txt\",\$/&\\n\\1\"$name\",/" data/dictionary_oss/BUILD.bazel

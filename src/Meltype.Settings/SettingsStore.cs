@@ -24,7 +24,6 @@ internal sealed class SettingsStore
         {
             if (ReferenceEquals(_file.Current, _shown)) return;
             _shown = _file.Current;
-            Updated?.Invoke();
             Changed?.Invoke();
         });
         _watch.Start();
@@ -35,30 +34,21 @@ internal sealed class SettingsStore
     /// <summary>画面の値を読み直す (ほかのプロセスが config.json を書いた・設定全体を変えた・保存できなかった)。</summary>
     public event Action? Changed;
 
-    /// <summary>
-    /// config.json の値が変わった (この画面で 1 項目を変えた・ほかのプロセスが書いた)。<see cref="Changed"/> と違い、1 項目を変えたときも出す。
-    /// 作り直さないページ (定型文など) が、打ちかけの入力を残したまま、ほかの項目の値に合わせて表示を変えるのに使う。
-    /// </summary>
-    public event Action? Updated;
-
     /// <summary>保存できなかった (理由)。画面は保存した値 (変える前の値) で出し直す。</summary>
     public event Action<string>? Failed;
 
     /// <summary>
-    /// 1 つの項目 (と、それに合わせて変える項目) を変えて保存する。profile は、変える部品を作ったときのプロファイル。
-    /// 保存するまでにほかのプロセス (エディター) がプロファイルを切り替えていたら、保存しない
-    /// (外の書き換えで画面を作り直すと、外される入力欄に LostFocus が来て、前のプロファイルの打ちかけを保存しようとする)。
+    /// 1 つの項目 (と、それに合わせて変える項目) を変えて保存する。
     /// showAll なら、保存したあとにページを出し直す (変えた部品のほかの値も変わったとき)。
     /// </summary>
-    public void Edit(Action<Settings> change, string profile, bool showAll = false) => Replace(settings =>
+    public void Edit(Action<Settings> change, bool showAll = false) => Replace(settings =>
     {
-        if (settings.ActiveProfile != profile) return null;
         var next = settings.Clone();
         change(next);
         return next;
     }, showAll);
 
-    /// <summary>プロファイルの切り替えなど、設定全体を作り直す操作をして保存する。operation が null を返したら何もせず false。</summary>
+    /// <summary>既定値に戻すなど、設定全体を作り直す操作をして保存する。operation が null を返したら何もせず false。</summary>
     public bool Replace(Func<Settings, Settings?> operation) => Replace(operation, showAll: true);
 
     // showAll: 保存したあとに画面を出し直す (1 項目の変更は、変えた部品がもう新しい値を出している)
@@ -68,7 +58,6 @@ internal sealed class SettingsStore
         {
             if (_file.Edit(operation) is not { } next) return false;
             _shown = next;
-            Updated?.Invoke();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

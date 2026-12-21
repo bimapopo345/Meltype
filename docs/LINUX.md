@@ -249,6 +249,22 @@ sudo dnf upgrade --refresh
 2. fcitx5 の設定 (`fcitx5-configtool`) →「入力メソッド」で Meltype を追加する
 3. <kbd>Ctrl</kbd> + <kbd>Space</kbd> などで Meltype に切り替える
 
+<a name="更新"></a>
+
+## 更新
+
+「Meltype」の設定の「更新」→「今すぐ更新を確認」で、新しい版が出ているか確かめられます。新しい版は、入れたときのパッケージマネージャーで入れます (「今すぐ更新を確認」も、入れ方に合ったコマンドを出します)。
+
+| 入れ方 | 更新のコマンド |
+| --- | --- |
+| apt | `sudo apt update && sudo apt upgrade` |
+| dnf | `sudo dnf upgrade` |
+| pacman | `sudo pacman -Syu` |
+| Flatpak | `flatpak update` |
+| NixOS / home-manager | flake.nix のあるフォルダーで `nix flake update meltype` を実行し、NixOS (home-manager) の設定を作り直す |
+
+リポジトリを登録せずにファイルから入れたときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から新しいファイルをダウンロードして、入れたときと同じコマンドで入れます。
+
 <a name="使い方"></a>
 
 ## 使い方
@@ -261,7 +277,7 @@ sudo dnf upgrade --refresh
 
 設定「カッコを打ったら中にカーソルを移動」が ON のとき、`「」`・`（）`・`()`・`“”`・`''` などの空の括弧・引用符を <kbd>Enter</kbd> で確定すると、改行せず括弧の中へ移ります。
 
-ユーザー辞書・定型文・学習データも「Meltype」で扱います。Meltype を初めて起動したときは、使い方を出します (「Meltype」の最初のページの「使い方…」でまた開けます)。更新したあとに Meltype が最初に起動したときは、その版のリリースノートを一度だけ出します。あとから見るときは、「Meltype」の最初のページの「リリースノート…」から開けます。自動で出すかは、設定の「更新」→「更新後にリリースノートを表示する」か、リリースノートの画面の「今後表示しない」で変えられます。設定と学習データは `~/.local/share/Meltype` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype`) にあります。
+ユーザー辞書・学習データも「Meltype」で扱います。Meltype を初めて起動したときは、使い方を出します (「Meltype」の最初のページの「使い方…」でまた開けます)。更新したあとに Meltype が最初に起動したときは、その版のリリースノートを一度だけ出します。あとから見るときは、「Meltype」の最初のページの「リリースノート…」から開けます。自動で出すかは、設定の「更新」→「更新後にリリースノートを表示する」か、リリースノートの画面の「今後表示しない」で変えられます。設定と学習データは `~/.local/share/Meltype` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype`) にあります。
 
 <a name="困ったとき"></a>
 

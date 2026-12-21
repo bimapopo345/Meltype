@@ -8,7 +8,7 @@ using Meltype.Libraries.Lexicon;
 namespace Meltype.Detection;
 
 /// <summary>
-/// よく使う語の読み (dictionaries/tables/readings.txt の「読み [TAB] 活用の種類」の読みと、語の辞書の日本語の語の読み)。
+/// よく使う語の読み (dictionaries/special/readings.txt の「読み [TAB] 活用の種類」の読みと、語の辞書の日本語の語の読み)。
 /// 読みの集合を一度だけ構築し、かな入力の判定と日英の区切り・よく使う語の一覧 (JapaneseLexicon) で共有する。
 /// </summary>
 internal static class CommonReadings
@@ -30,13 +30,13 @@ internal static class CommonReadings
 
     private static readonly Lazy<PackedWordSet> SharedKatakana = new(() => PackedWordSet.FromLines(DictionarySource.ReadEmbedded("katakana.txt")));
 
-    /// <summary>カタカナで書く語の読み (dictionaries/tables/katakana.txt)。よく使う語の印が無い語も含む。</summary>
+    /// <summary>カタカナで書く語の読み (dictionaries/special/katakana.txt)。よく使う語の印が無い語も含む。</summary>
     public static PackedWordSet Katakana => SharedKatakana.Value;
 
     private static readonly Lazy<PackedWordSet> SharedNames = new(() => PackedWordSet.FromWords(
         DictionarySource.DataLines(DictionarySource.ReadEmbedded("names.txt")).Select(WithoutLongVowels)));
 
-    /// <summary>日本人の姓・名の読み (dictionaries/tables/names.txt)。長音を除いた形 (さとう → さと) で入れる。<see cref="WithoutLongVowels"/> で引く。</summary>
+    /// <summary>日本人の姓・名の読み (dictionaries/special/names.txt)。長音を除いた形 (さとう → さと) で入れる。<see cref="WithoutLongVowels"/> で引く。</summary>
     public static PackedWordSet Names => SharedNames.Value;
 
     /// <summary>
@@ -59,7 +59,7 @@ internal static class CommonReadings
 
     private static readonly Lazy<PackedWordSet> SharedCounters = new(() => PackedWordSet.FromLines(DictionarySource.ReadEmbedded("counters.txt")));
 
-    /// <summary>助数詞の読み (dictionaries/tables/counters.txt の ぷん・ぽん)。日英の区切りで、数字の直後だけに使う。</summary>
+    /// <summary>助数詞の読み (dictionaries/special/counters.txt の ぷん・ぽん)。日英の区切りで、数字の直後だけに使う。</summary>
     public static PackedWordSet Counters => SharedCounters.Value;
 
     private static readonly Lazy<PackedWordSet> SharedBrands = new(() => PackedWordSet.FromWords(
@@ -70,7 +70,7 @@ internal static class CommonReadings
 
     private static readonly Lazy<PackedWordSet> SharedRare = new(() => PackedWordSet.FromLines(RareText(), firstField: true));
 
-    /// <summary>よく使う語でない語の読み (dictionaries/tables/readings-rare.txt の 3 文字以上の ろんぱ・かんれんづける と、語の辞書の分野の辞書の語)。日英の区切りだけで使う。</summary>
+    /// <summary>よく使う語でない語の読み (dictionaries/special/readings-rare.txt の 3 文字以上の ろんぱ・かんれんづける と、語の辞書の分野の辞書の語)。日英の区切りだけで使う。</summary>
     public static PackedWordSet Rare => SharedRare.Value;
 
     /// <summary>readings-rare.txt と語の辞書の重い日本語の語 (<see cref="WordDictionary.JudgingTexts"/>) の本文 (活用形の生成に使う)。</summary>

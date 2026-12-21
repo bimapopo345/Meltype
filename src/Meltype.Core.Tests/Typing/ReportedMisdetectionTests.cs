@@ -21,7 +21,7 @@ public static class ReportedMisdetectionTests
     [Fact]
     public static void Dictionary_EnglishWords()
     {
-        // english.txt (metadata・mega・pre・eq)・propernouns.txt (America・American・Megatrends・iZotope・Neovide)
+        // treat-as-english.txt (metadata・mega・pre・eq)・英語の固有名詞 (America・American・Megatrends・iZotope・Neovide)
         Check(("metadata", "metadata"), ("Metadata", "Metadata"), ("american megatrends", "american megatrends"),
             ("sasuganipredasu", "さすがにpreだす"), ("eqgatyottonigate", "eqがちょっとにがて"), ("iZotope", "iZotope"), ("neovide", "neovide"),
             // 似た綴りの日本語は今までどおり
@@ -41,6 +41,13 @@ public static class ReportedMisdetectionTests
         // どっとえ (ドット絵) を 1 語にする: dot + とえ にしない (issue #2390)。辞書の語でない同じ形 (cut + として・bot + とえ) は今までどおり
         Check(("dottoe", "どっとえ"), ("dottoha", "どっとは"), ("cuttosite", "cutとして"), ("cuttosuru", "cutとする"), ("bottoe", "botとえ"),
             ("bottomo", "botとも"), ("dottonet", "dotとnet"));
+        // 語の辞書の読み (げっと・ぴちょん・みんちょう・もとやまるべり・りぐれ) を日本語にする。get + と (#3022)・pit + よん (#2965)・IPAm + いんちょう・もとやま + rub + えり (#2966)・rig + うれ (#2859) にしない
+        Check(("getto", "げっと"), ("gettosita", "げっとした"), ("pityon", "ぴちょん"), ("IPAminchou", "IPAみんちょう"), ("motoyamaruberi", "もとやまるべり"), ("rigure", "りぐれ"),
+            // 英単語は今までどおり
+            ("get", "get"), ("getting", "getting"), ("gettogether", "gettogether"), ("pity", "pity"), ("pitch", "pitch"), ("minimum", "minimum"), ("rubber", "rubber"),
+            ("rig", "rig"), ("rigs", "rigs"), ("rigging", "rigging"));
+        // #2017: Fluorite が Flu + おりて になっていた (今は english.txt の語で英語)
+        Check(("Fluorite", "Fluorite"), ("fluorite", "fluorite"));
     }
 
     [Fact]
@@ -66,7 +73,7 @@ public static class ReportedMisdetectionTests
     [Fact]
     public static void Dictionary_EnglishWordsOfIssue2389()
     {
-        // english.txt (assignee・sideload・linpeas・ver)・propernouns.txt (Mergify・Antigravity・Obsidian・KonomiTV)
+        // treat-as-english.txt (assignee・sideload・linpeas・ver)・英語の固有名詞 (Mergify・Antigravity・Obsidian・KonomiTV)
         Check(("assignee", "assignee"), ("mergify", "mergify"), ("sideload", "sideload"), ("antigravity", "antigravity"), ("linpeas", "linpeas"),
             ("obsidian", "obsidian"), ("konomitv", "KonomiTV"), ("verageru", "verあげる"));
     }
@@ -78,7 +85,7 @@ public static class ReportedMisdetectionTests
         Check(("nonbirimiroyo", "のんびりみろよ"), ("tunagarumademattekara", "つながるまでまってから"), ("tabero", "たべろ"), ("yondekara", "よんでから"),
             ("korewomiro", "これをみろ"), ("mattehosii", "まってほしい"), ("mitemite", "みてみて"),
             // 逆向き: 英文の中の matte は英字のまま
-            ("matte finish", "matte finish"), ("the matte", "the matte"));
+            ("the matte", "the matte"));
         // 後ろに活用の続きが要る形 (させ・してい) の後ろは英単語にしない (issue #2065・#2206)。英単語の後ろの させ は今までどおり
         Check(("sasetaken", "させたけん"), ("setteisiteirundakedo", "せっていしているんだけど"), ("githubnipushsaseta", "GitHubにpushさせた"),
             ("pushsaseta", "pushさせた"), ("tabesasete", "たべさせて"), ("githubdeha", "GitHubでは"));

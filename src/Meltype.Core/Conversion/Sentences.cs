@@ -17,7 +17,7 @@ internal abstract record StartedSentence
     /// <summary>入力の全体に一致したユーティリティ変換の Replace の文節。前に選んだ候補は、候補の順 (注記と同じ順) を変えずに選択だけ戻す。</summary>
     public sealed record Fixed(Clause.Fixed Utility) : StartedSentence;
 
-    /// <summary>打った英字全体がユーザー辞書の読みか子音の略入力の読みの、1 つの文節。前に選んだ候補を当てない。</summary>
+    /// <summary>打った半角全体がユーザー辞書の読みの、1 つの文節。前に選んだ候補を当てない。</summary>
     public sealed record Registered(Clause.English Word) : StartedSentence;
 
     /// <summary>区切りを変換した文節の並び (英日の区切りの別案があれば文全体の文節 1 つ)。</summary>
@@ -27,10 +27,12 @@ internal abstract record StartedSentence
 /// <summary>変換を始める: 打ったものから文の案 (文節の並び) を組み立てる。英日の区切りの別案・ユーティリティ変換・登録した読み・ローマ字の文の変換。</summary>
 internal static class Sentences
 {
+    /// <summary>
+    /// 打ったもの全体が、ユーザー辞書に登録した半角の読み (ast・;ty・pr-template) か。登録していない記号入りの打鍵 (a;b) はふつうに変換する。
+    /// </summary>
     internal static bool HasRegisteredReading(CompositionTextState text, ConversionEnv env) =>
-        !text.Options.KanaInput && text.Mode == DisplayMode.Auto && TypedText.Of(text, env).Raw is { Length: >= 2 } raw && raw.All(char.IsAsciiLetter) &&
-        (env.Sources.UserDictionary?.Lookup(raw.ToLowerInvariant()) is { Count: > 0 } ||
-         env.Settings.ConsonantAbbreviations && env.Sources.Candidates?.Lookup(raw.ToLowerInvariant()) is { Count: > 0 });
+        !text.Options.KanaInput && text.Mode == DisplayMode.Auto && TypedText.Of(text, env).Raw is { Length: >= 2 } raw && raw.All(c => c is > ' ' and <= '~') &&
+        env.Sources.UserDictionary?.Lookup(raw.ToLowerInvariant()) is { Count: > 0 };
 
     /// <summary>ローマ字のまま入った文か (英字を含み、半角の英数字・記号・空白だけ)。</summary>
     internal static bool IsRomajiText(string text) =>
@@ -93,13 +95,12 @@ internal static class Sentences
                 NotLearned = [.. utility.NotLearned],
             });
         }
-        // 打った英字全体がユーザー辞書の読み (helloworld → 登録した語) か子音の略入力の読み (ast → 明日。issue #62) なら、
+        // 打った英字全体がユーザー辞書の読み (helloworld → 登録した語) なら、
         // 区間に分けずに 1 つの文節にして、その語を候補の先頭にする。ローマ字として読めれば、その読みの漢字も出す (go → 後・語・碁)
         if (HasRegisteredReading(text, env))
         {
             var typedRaw = typed.Raw;
-            var lower = typedRaw.ToLowerInvariant();
-            List<string> registered = [.. env.Sources.UserDictionary?.Lookup(lower) ?? [], .. env.Settings.ConsonantAbbreviations ? env.Sources.Candidates?.Lookup(lower) ?? [] : []];
+            IReadOnlyList<string> registered = env.Sources.UserDictionary?.Lookup(typedRaw.ToLowerInvariant()) ?? [];
             var reading = ClauseCandidates.RomajiReading(env, typedRaw);
             List<string> romaji = reading is null ? [] : ClauseCandidates.JapaneseCandidates(env, reading, null, EngineClauses.SegmentBefore(env, ""), ConversionUse.Sentence);
             var english = ClauseCandidates.EnglishCandidates(env, RewriteRules.Word(typedRaw, env.Rewriting));

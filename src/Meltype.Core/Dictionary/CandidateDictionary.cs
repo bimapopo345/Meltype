@@ -51,7 +51,7 @@ internal sealed class CandidateDictionary
         var entries = PackedKeyTable.FromTabText(table.ToString());
         // 絵文字・顔文字 (手で書いた emoji.txt の後に、Unicode CLDR から作った emoji-cldr.txt が並ぶ)
         table.Clear();
-        foreach (var name in (string[])["emoji.txt", "emoji-cldr.txt"]) WordDictionary.AppendReadingTable(name, DictionarySource.Special, table, wholeReadings);
+        foreach (var name in WordDictionary.EmojiNames) WordDictionary.AppendReadingTable(name, DictionarySource.Special, table, wholeReadings);
         var emoji = PackedKeyTable.FromTabText(table.ToString());
         // 英単語のカタカナ表記 (katakana-spellings.txt) は初回参照時に構築する
         var katakana = new Lazy<PackedKeyTable>(() =>

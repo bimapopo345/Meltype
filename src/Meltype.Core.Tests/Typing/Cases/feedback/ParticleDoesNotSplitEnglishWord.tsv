@@ -2,7 +2,7 @@ ashitadebug	あしたdebug
 kyoudeploy	きょうdeploy
 kyoudesign	きょうdesign
 kyoudelete	きょうdelete
-# 付属語の綴りと合わせても english.txt の語にならない英単語の前の付属語は残す
+# 付属語の綴りと合わせても知っている英単語 (DictionarySource.LoadEnglish) にならない英単語の前の付属語は残す
 iedeiPhone	いえでiPhone
 kokodevote	ここでvote
 korewotoken	これをtoken

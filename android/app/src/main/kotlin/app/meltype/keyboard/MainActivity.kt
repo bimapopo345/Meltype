@@ -499,10 +499,6 @@ class MainActivity : Activity() {
                 checked = settings.directModeAutoDetectEnabled,
                 onToggle = { settings.directModeAutoDetectEnabled = it })
             divider()
-            entry("確定後も文脈に合わせて直す", "後続の語から日英の判定がはっきりしたら確定し直す",
-                checked = settings.autoCorrectAfterCommitEnabled,
-                onToggle = { settings.autoCorrectAfterCommitEnabled = it })
-            divider()
             entry("/ $ @ で始まる語はそのまま入力", "先頭や空白直後の / $ @ に続く語を変換せずそのまま渡す",
                 checked = settings.sigilWordsDirectEnabled,
                 onToggle = { settings.sigilWordsDirectEnabled = it })
@@ -527,10 +523,6 @@ class MainActivity : Activity() {
             entry("英訳の候補", "変換候補の後ろに英訳も表示する",
                 checked = settings.translationCandidatesEnabled,
                 onToggle = { settings.translationCandidatesEnabled = it })
-            divider()
-            entry("子音の略入力を候補に出す", "子音だけの略入力から候補を出す",
-                checked = settings.consonantAbbreviationsEnabled,
-                onToggle = { settings.consonantAbbreviationsEnabled = it })
             divider()
             entry("候補の意味を表示", "候補の意味を添えて表示する",
                 checked = settings.showCandidateMeaningsEnabled,
@@ -560,10 +552,6 @@ class MainActivity : Activity() {
             entry("ユーザー学習を使う", "変換・英字/かな判定・候補選択の学習を記録する",
                 checked = settings.learningEnabled,
                 onToggle = { settings.learningEnabled = it })
-            divider()
-            entry("英語 / 日本語の学習を前の文脈ごとに分ける", "直前の日英文脈ごとに学習を分けて記録する",
-                checked = settings.contextualLearningEnabled,
-                onToggle = { settings.contextualLearningEnabled = it })
         }
         hint(content, "Core の config.json に保存され、次の入力から反映される。")
     }
@@ -754,7 +742,7 @@ class MainActivity : Activity() {
         card(content) {
             setPadding(0, 0, 0, dp(8))
             reading = inputField(this, "読み", original?.reading.orEmpty(), "めるたいぷ (ローマ字でも可)")
-            // ローマ字で打ったら、登録する読み (ひらがな) を出す。設定アプリと同じ
+            // 英字を打ったら、登録する読み (ローマ字はひらがな、;ty は半角のまま) を出す。設定アプリと同じ
             val preview = text("", 13f, muted = true).apply { visibility = View.GONE }
             addView(preview, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(18) })
             reading.addTextChangedListener(object : TextWatcher {
@@ -780,7 +768,7 @@ class MainActivity : Activity() {
             error.visibility = View.VISIBLE
         }
         button(content, "保存", primary = true) {
-            // 英字の読みをひらがなにできなければ、登録しない (英字のまま残ると変換に出ない)
+            // 英字の読みを Core で登録する読みにできなければ (Core を読み込めない)、登録しない
             val kana = TypedReading.toHiragana(this@MainActivity, reading.text.toString())
             if (kana == null) {
                 failed(CoreUserDictionary.UNAVAILABLE)

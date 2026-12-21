@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// コミックマーケット準備会のトップページに載っている開催回と会期から、「こみけ」の候補に使う表 dictionaries/tables/comiket.txt を作る。
+// コミックマーケット準備会のトップページに載っている開催回と会期から、「こみけ」の候補に使う表 dictionaries/special/comiket.txt を作る。
 // Meltype は使うときにネットにつながず、リリースのときに作った表を同梱する。
 // リリースの前に実行してコミットする (docs/dev/RELEASE.md)。
 //   node tools/make-comiket.ts
@@ -62,10 +62,10 @@ const out = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "dictionaries",
-  "tables",
+  "special",
   "comiket.txt",
 );
 writeFileSync(out, lines.join("\n") + "\n");
 console.log(
-  `dictionaries/tables/comiket.txt を作りました (${[...editions.keys()].map((n) => `C${n}`).join("・")})`,
+  `dictionaries/special/comiket.txt を作りました (${[...editions.keys()].map((n) => `C${n}`).join("・")})`,
 );

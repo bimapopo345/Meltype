@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// 欧州中央銀行 (ECB) の参照レート (eurofxref-daily.xml) から、通貨の換算に使う表 dictionaries/tables/exchange-rates.txt を作る
+// 欧州中央銀行 (ECB) の参照レート (eurofxref-daily.xml) から、通貨の換算に使う表 dictionaries/special/exchange-rates.txt を作る
 // (100どる → 約1.6万円 の候補。issue #342)。Meltype は使うときにネットにつながず、リリースのときに作った表を同梱する。
 // リリースの前に実行してコミットする (docs/dev/RELEASE.md)。
 //   node tools/make-exchange-rates.ts
@@ -35,10 +35,10 @@ const out = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "dictionaries",
-  "tables",
+  "special",
   "exchange-rates.txt",
 );
 writeFileSync(out, lines.join("\n") + "\n");
 console.log(
-  `dictionaries/tables/exchange-rates.txt を作りました (${date}、${rates.length + 1} 通貨)`,
+  `dictionaries/special/exchange-rates.txt を作りました (${date}、${rates.length + 1} 通貨)`,
 );

@@ -6,6 +6,7 @@ using Meltype.Conversion;
 using System.Text;
 using Meltype.Composition;
 using Meltype.Detection;
+using Meltype.Libraries.Lexicon;
 
 namespace Meltype.DevTools;
 
@@ -57,7 +58,7 @@ internal static class Impact
 
     private static List<string> Lines(string name)
     {
-        using var stream = typeof(CompositionDetector).Assembly.GetManifestResourceStream("Meltype.dictionaries.tables." + name)
+        using var stream = typeof(CompositionDetector).Assembly.GetManifestResourceStream(DictionarySource.Special + name)
             ?? throw new InvalidOperationException($"辞書 {name} がありません");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         var lines = new List<string>();

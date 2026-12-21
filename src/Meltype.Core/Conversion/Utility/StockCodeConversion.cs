@@ -7,7 +7,7 @@ namespace Meltype.Conversion.Utility;
 
 /// <summary>
 /// 証券コードだけの入力 (5253) に、上場会社の社名 (カバー(株)) を出す。
-/// 表は同梱した dictionaries/tables/stock-codes.txt (リリースのときに tools/make-stock-codes.ts で EDINET のコードリストから作る)。
+/// 表は同梱した dictionaries/special/stock-codes.txt (リリースのときに tools/make-stock-codes.ts で EDINET のコードリストから作る)。
 /// 4 桁の数字はふつうの数としても打つので、変換の候補の後ろに足す。社名は時刻・設定で変わらないので、選んだら学習する。
 /// 英字を含むコード (285A) は、打つと英語として確定され変換を始めないので、表に入れていない。
 /// </summary>

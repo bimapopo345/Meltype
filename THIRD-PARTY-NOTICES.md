@@ -2,7 +2,7 @@
 
 Meltype のソースコード (このリポジトリ) には、次のものを除いて他者の著作物は含まれていません。
 
-- かな配列 (月配列 U9・花配列・NICOLA・中指NICOLA・TRON 配列) の表 (`dictionaries/tables/kana-layouts.txt` のうち月配列 2-263 式を除く部分) と、ローマ字の表の AZIK (`dictionaries/tables/romaji-azik.txt`): [benizara](https://github.com/k-ayaki/benizara) の配列定義ファイルから取りました。MIT License (Copyright (c) 2018 綾木健一郎)
+- かな配列 (月配列 U9・花配列・NICOLA・中指NICOLA・TRON 配列) の表 (`dictionaries/special/kana-layouts.txt` のうち月配列 2-263 式を除く部分) と、ローマ字の表の AZIK (`dictionaries/special/romaji-azik.txt`): [benizara](https://github.com/k-ayaki/benizara) の配列定義ファイルから取りました。MIT License (Copyright (c) 2018 綾木健一郎)
 
 ## 配布用パッケージに同梱しているもの
 
@@ -58,23 +58,23 @@ Meltype のソースコード (このリポジトリ) には、次のものを�
 
 `voice-synthesis.txt` のボカロP・ボカロ曲の節も、冒頭に示した Wikipedia の記事 (CC BY-SA 4.0) の投稿者によるデータから名前・曲名と読みを取り出し、並べ替えたものです。CC BY-SA 4.0 は GPLv3 と互換なので、GPL-3.0-or-later の語の辞書に含めています。
 
-### 英訳の候補 (dictionaries/tables/translations.txt)
+### 英訳の候補 (dictionaries/special/translations.txt)
 
 [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) (Japanese-Multilingual Dictionary) の英語版から、よく使う語 (ichi1・news1・spec1・spec2・gai1 の印が付いた語) の書き方・品詞・英訳の一部を `tools/make-translations.ts` で取り出して作りました。
 
 - 著作権: Electronic Dictionary Research and Development Group (EDRDG)
 - ライセンス: [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/)。EDRDG のライセンスの説明: https://www.edrdg.org/edrdg/licence.html
-- この派生データ (dictionaries/tables/translations.txt) も CC BY-SA 4.0 です。Meltype のプログラム本体は GPL-3.0-or-later です。
+- この派生データ (dictionaries/special/translations.txt) も CC BY-SA 4.0 です。Meltype のプログラム本体は GPL-3.0-or-later です。
 
-### 読みの一覧 (dictionaries/tables/readings.txt)
+### 読みの一覧 (dictionaries/special/readings.txt)
 
 英語と日本語の区切りで、ローマ字の読みがよく使う語になるかを調べるのに使います。JMdict のよく使う語 (同じ印) の読みと活用の種類を `tools/make-readings.ts` で取り出して作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
 
-### よく使う語でない語の読みの一覧 (dictionaries/tables/readings-rare.txt)
+### よく使う語でない語の読みの一覧 (dictionaries/special/readings-rare.txt)
 
 日本語と英語の区切りを決めるときに、日本語の語として読むのに使います。JMdict のよく使う語の印が無い語の、ひらがなで 3 文字以上の読み (3〜4 文字は古語・廃語などを除く) と活用の種類を `tools/make-readings.ts` で取り出して作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
 
-### カタカナで書く語の読みの一覧 (dictionaries/tables/katakana.txt)
+### カタカナで書く語の読みの一覧 (dictionaries/special/katakana.txt)
 
 日英の区切りで、よく使う語の読みに無いカタカナ語 (ホスティング) を日本語の語として読むのに使います。JMdict のカタカナだけの読みを `tools/make-katakana.ts` で取り出して作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
 
@@ -86,7 +86,7 @@ Meltype のソースコード (このリポジトリ) には、次のものを�
 
 NATO(北大西洋条約機構) のように、英字の略語と日本語の正式名を括弧で添えた候補を出すのに使います。JMdict の英字の略語の見出し (ＮＡＴＯ) と、その略語を英訳に持つ正式名の見出し (北大西洋条約機構) の書き方と読みを `tools/make-abbreviations.ts` で取り出して作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
 
-### 英単語のカタカナ表記 (dictionaries/tables/katakana-spellings.txt)
+### 英単語のカタカナ表記 (dictionaries/special/katakana-spellings.txt)
 
 export → エクスポート のように、英語として打った語の変換の候補にカタカナ表記を出すのに使います。JMdict のカタカナ語の英訳から括弧の説明を外し、よく使う英単語 1 語になるものを `tools/make-katakana-spellings.ts` で取り出して作りました。英訳が一致しただけの別語を減らすため、[CMUdict](https://github.com/cmusphinx/cmudict) の発音とカタカナの子音の並びが一致する組だけを残しています。CMUdict は生成時の照合にだけ使い、実行時には使いません。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
 
@@ -128,15 +128,15 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 候補の意味 (dictionaries/tables/meanings.txt)
+### 候補の意味 (dictionaries/special/meanings.txt)
 
 変換中に候補で止まったとき、その候補の日本語の意味を出すのに使います。[ウィクショナリー日本語版](https://ja.wiktionary.org/) の記事から [kaikki.org](https://kaikki.org/jawiktionary/) (wiktextract、Tatu Ylonen) が取り出したデータを元に、英訳の候補と同じよく使う語の意味の最初の文を `tools/make-meanings.ts` で取り出して作りました (長い文は途中で切っています)。
 
 - 著作権: ウィクショナリーの執筆者 (各記事の履歴を参照)
 - ライセンス: [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/)
-- この派生データ (dictionaries/tables/meanings.txt) も CC BY-SA 4.0 です。
+- この派生データ (dictionaries/special/meanings.txt) も CC BY-SA 4.0 です。
 
-### よく使う英単語 (dictionaries/tables/english-words.txt)
+### よく使う英単語 (dictionaries/special/english-words.txt)
 
 全 OS で英単語を知るのに使います。[SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists、2020.12.07) の大きさ 80 までの english / american の語のうち、小文字の英字だけの語を `tools/make-english-words.ts` で取り出して作りました (大きさ 40 からは一部の語だけ)。SCOWL の Copyright ファイルの全文:
 
@@ -439,27 +439,27 @@ authorization of the copyright holder.
 SPDX-License-Identifier: Unicode-3.0
 ```
 
-### 通貨の換算に使うレート (dictionaries/tables/exchange-rates.txt)
+### 通貨の換算に使うレート (dictionaries/special/exchange-rates.txt)
 
 欧州中央銀行 (European Central Bank) が公開している参照レート (https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml) を、`tools/make-exchange-rates.ts` で取り出して作りました。ECB のウェブサイトの情報は、正確に載せ、ECB を出典として書けば自由に使えます (https://www.ecb.europa.eu/home/disclaimer/html/index.en.html の「Copyright」)。値は変えずに載せています。
 
 - 出典: European Central Bank
 
-### 上場会社の証券コードと社名 (dictionaries/tables/stock-codes.txt)
+### 上場会社の証券コードと社名 (dictionaries/special/stock-codes.txt)
 
 証券コード (5253) から社名 (カバー(株)) を出すのに使います。金融庁 [EDINET](https://disclosure2.edinet-fsa.go.jp/) の EDINET コードリスト (https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Edinetcode.zip) を、`tools/make-stock-codes.ts` で加工して作りました (上場している提出者の数字だけの証券コードを 4 桁にし、社名の英数字を半角に、株式会社を (株) にした)。[公共データ利用規約 (第1.0版)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0) (CC BY 4.0 と互換) で使います。
 
 - 出典: EDINET (https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Edinetcode.zip)、公共データ利用規約 (第1.0版)。EDINET のコードリストをもとに Meltype が作成
 
-### 漢字の構成要素 (dictionaries/tables/kanji-parts.txt)
+### 漢字の構成要素 (dictionaries/special/kanji-parts.txt)
 
 部首の呼び名から漢字を探すのに使います。[KRADFILE](https://www.edrdg.org/krad/kradinf.html) (漢字の構成要素) と [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (使われる頻度・画数) から `tools/make-kanji-parts.ts` で作りました。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。KRADFILE の著作権: Copyright 2001/2007 Michael Raine, James Breen and the Electronic Dictionary Research & Development Group。
 
-### 国名の語 (dictionaries/tables/countries.txt)
+### 国名の語 (dictionaries/words/countries.txt)
 
 かなに割れる国名 (Bermuda → Bermuだ) を英語にするのに使います (ローマ字として最後まで読める語は今は使わない。#1869)。[Unicode CLDR](https://github.com/unicode-org/cldr) の `common/main/en.xml` の国・地域名を `tools/make-countries.ts` で語に分けて作りました。著作権・ライセンスは絵文字の辞書と同じ (Unicode, Inc.、Unicode License v3) です。
 
-### 助数詞の読みの一覧 (dictionaries/tables/counters.txt)
+### 助数詞の読みの一覧 (dictionaries/special/counters.txt)
 
 日英の区切りで、数字の直後の読み (30pungo の ぷん) を日本語の語として読むのに使います。[Mozc](https://github.com/google/mozc) の辞書 (`src/data/dictionary_oss`) の、品詞が助数詞で表記に漢字を含む語の読みを `tools/make-counters.ts` で取り出して作りました。Mozc の辞書は IPAdic (mecab-ipadic-2.7.0-20070801) をもとにしており、Google が足した語は Mozc と同じ BSD-3-Clause (Copyright Google Inc.) です。IPAdic のライセンスは次のとおりです。
 
@@ -552,7 +552,7 @@ above as far as the program is concerned.
 
 どの辞書も、Mozc が読みから出せる語を除いています (Mozc に読みを変換させて比べた)。
 
-### 化学物質の一覧 (dictionaries/tables/chemical-compounds.txt)
+### 化学物質の一覧 (dictionaries/special/chemical-compounds.txt)
 
 日本語名・化学式・出典の URL を Meltype のために作成しました。出典は、物質の同定に [PubChem](https://pubchem.ncbi.nlm.nih.gov/) の CID のページ、PubChem に CID が無い物質は [Wikidata](https://www.wikidata.org/) の項目のページです。高分子・混合物など単一の物質でない名前は、その種類を表す Wikidata の項目を出典にしています。出典の照合には Wikidata の日本語・英語のラベルと[日本語版 Wikipedia](https://ja.wikipedia.org/) の記事名を使いました。
 

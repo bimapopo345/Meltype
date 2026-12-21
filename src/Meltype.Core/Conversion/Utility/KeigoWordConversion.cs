@@ -7,7 +7,7 @@ using Meltype.Libraries.Lexicon;
 
 namespace Meltype.Conversion.Utility;
 
-/// <summary>よく使う動詞の言い切りの形の読み全体を変換すると、尊敬語・謙譲語を候補に足す (dictionaries/tables/keigo-words.txt)。</summary>
+/// <summary>よく使う動詞の言い切りの形の読み全体を変換すると、尊敬語・謙譲語を候補に足す (dictionaries/special/keigo-words.txt)。</summary>
 internal sealed class KeigoWordConversion : IUtilityConversion
 {
     private static readonly Lazy<FrozenDictionary<string, ImmutableArray<string>>> Words = new(() =>

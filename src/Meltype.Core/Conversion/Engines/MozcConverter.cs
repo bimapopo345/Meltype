@@ -46,7 +46,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
     {
         _engine = engine;
         _time = time ?? TimeProvider.System;
-        _worker = new LatestRequestWorker<(string, string)>(ProcessBackground, TimeSpan.Zero, _time);
+        _worker = new LatestRequestWorker<(string, string)>(ProcessBackground);
     }
 
     public event Action? ResultReady;
@@ -292,8 +292,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
             long clears;
             lock (_resultsGate) clears = _cacheClears;
             if (TryCached(request, out var result)) return result;
-            _worker.Submit(request);
-            if (!_worker.Wait(request, deadline)) return null;
+            if (!_worker.SubmitAndWait(request, deadline)) return null;
             if (TryCached(request, out result)) return result;
             // 答えを控えてから読むまでに控えを捨てられた (ユーザー辞書を渡した) なら、頼み直す。失敗 (控えに入らない) は頼み直さない
             lock (_resultsGate)

@@ -186,7 +186,7 @@ test("同梱する辞書にも、報告された語と正しい対の候補が�
     fs
       .readFileSync(
         new URL(
-          "../dictionaries/tables/katakana-spellings.txt",
+          "../dictionaries/special/katakana-spellings.txt",
           import.meta.url,
         ),
         "utf8",

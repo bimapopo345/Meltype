@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-using System.Collections.Frozen;
 using Meltype.Detection;
 using Meltype.Conversion.Engines;
 using Meltype.Notation;
@@ -39,14 +38,6 @@ internal static class EngineClauses
                     continue;
                 }
                 var english = ClauseCandidates.Distinct([.. env.Sources.UserDictionary?.Lookup(segment.Raw.ToLowerInvariant()) ?? [], .. ClauseCandidates.EnglishCandidates(env, rewritten[s])]);
-                // 子音の略入力 (ast → 明日): 英字のまま見える語にも、ユーザーの candidates.txt の英字の読みの候補を足す (issue #62)
-                if (env.Settings.ConsonantAbbreviations && segment.Raw.Length >= 2 && segment.Raw.All(char.IsAsciiLetter) && env.Sources.Candidates is { } abbreviations)
-                {
-                    foreach (var word in abbreviations.Lookup(segment.Raw.ToLowerInvariant()))
-                    {
-                        if (!english.Contains(word)) english.Add(word);
-                    }
-                }
                 // 記号だけの英語区間にも、同梱の記号候補 (... → …) を出す。
                 if (segment.Raw.All(c => !char.IsLetterOrDigit(c)))
                     english = ClauseCandidates.Distinct([.. english, .. env.Sources.Candidates?.Lookup(segment.Raw) ?? []]);
@@ -186,21 +177,6 @@ internal static class EngineClauses
         var answer = new FixedAnswer(reading, clause.Engine ?? clause.First, clause.Built, clause.ZenzaiText);
         if (AnswerFixes.KeepTypedSymbols([answer], reading) is not [var kept] || ReferenceEquals(kept, answer)) return clause;
         return clause is Clause.Japanese japanese ? japanese with { Built = [.. kept.Candidates], Zenzai = kept.Zenzai } : clause with { Built = [.. kept.Candidates] };
-    }
-
-    /// <summary>
-    /// 確定し直しで英語に戻さない、する活用のローマ字。
-    /// sure は make sure で英文に直す必要があるので入れない (すれ と読めても除外)。
-    /// </summary>
-    private static readonly FrozenSet<string> SuruRomajiKeepJapanese =
-        ["site", "sita", "suru", "shite", "shita", "shimasu", "shinai", "shiyou", "shiro", "sezu"];
-
-    internal static bool IsSuruRomajiKeepJapanese(ConversionEnv env, string raw)
-    {
-        var lower = raw.ToLowerInvariant();
-        if (!SuruRomajiKeepJapanese.Contains(lower)) return false;
-        var reading = env.Detector.Romaji.ConvertLenient(lower, final: true);
-        return WordJudge.IsSuruForm(reading);
     }
 
     /// <summary>

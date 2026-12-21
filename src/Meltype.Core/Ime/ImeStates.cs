@@ -17,7 +17,8 @@ internal static class ImeStates
     public static ImeState InitialState(bool active, bool open, Settings settings, ImeField? field, bool entered, long rev)
     {
         var game = ImeFields.IsGame(field);
-        open &= !game;
+        // ゲームのチャット欄は、OS の IME が閉じていても日本語で始める (GameChat と同じ)
+        open = ImeFields.IsGameChat(field) || open && !game;
         // 最初のキーを打つ前でも、コードの行では IME を開いたまま英数を表示する (#1674)。
         var japanese = active && open && (field is null || !CodeLines.StartsInCode(field, settings));
         return new()
@@ -26,13 +27,13 @@ internal static class ImeStates
             ImeOpen = open,
             LanguageMode = japanese ? ImeLanguageMode.Japanese : ImeLanguageMode.Alphanumeric,
             ModeIndicatorMs = active && entered && settings.EffectiveModeIndicator == ModeIndicatorTiming.OnSwitchAndFocus ? ModeIndicatorMs : 0,
-            Capture = Capture(active, !open, japanese, false, settings, game, [], []),
+            Capture = Capture(active, !open, japanese, false, settings, game, []),
             Revision = rev,
         };
     }
 
     internal static ImeCapture Capture(bool active, bool direct, bool japanese, bool directEnglishWord, Settings settings, bool game,
-        IEnumerable<int> composingControlKeys, IReadOnlyList<int> snippetKeys)
+        IEnumerable<int> composingControlKeys)
     {
         if (!active) return new ImeCapture();
         // 修飾キー単独の割り当ては使えない (設定の読み込みで外す)。左右の Alt の単独押しは AltKeys
@@ -50,7 +51,6 @@ internal static class ImeStates
             keys.Add(new ImeShortcut(VirtualKeys.Space, (int)ShortcutModifiers.Shift));
             if (settings.SpaceWidth == SpaceWidth.FullWidth) keys.Add(new ImeShortcut(VirtualKeys.Space, 0));
         }
-        keys.AddRange(snippetKeys.Select(key => new ImeShortcut(key, 0)));
         return new ImeCapture
         {
             PrintableAscii = !direct || detects,

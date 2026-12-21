@@ -3,6 +3,7 @@
 
 using System.Collections.Frozen;
 using Meltype.Conversion;
+using Meltype.Detection;
 using static Meltype.Libraries.Chars.TextChars;
 
 using Meltype.Notation;
@@ -22,9 +23,9 @@ internal static class CompositionContext
     /// </summary>
     internal static TextContext ContextOf(CompositionState state, CompositionEnv env)
     {
-        var before = state.Last.Own is { } own && (env.Before is null || env.Before == own.Shown) ? own.Text : CompositionOutput.Before(env);
+        var before = state.Last is { } own && (env.Before is null || env.Before == own.Shown) ? own.Text : CompositionOutput.Before(env);
         var after = CompositionOutput.After(env);
-        var englishSentence = IsEnglishSentence(before);
+        var englishSentence = IsEnglishSentence(before, env.Detector.Words);
         return new TextContext(before, LanguageBefore(before), englishSentence, IsEnglishNameContext(before, englishSentence), after, LanguageOfStart(after));
     }
 
@@ -41,39 +42,33 @@ internal static class CompositionContext
     /// <summary>入力欄の末尾に Meltype が直前に確定したパスがあるか。</summary>
     internal static bool AfterCommittedPath(CompositionState state, string before)
     {
-        if (state.Last.Own is not { } own || !before.EndsWith(own.Text, StringComparison.Ordinal)) return false;
+        if (state.Last is not { } own || !before.EndsWith(own.Text, StringComparison.Ordinal)) return false;
         return ProtectedSpanScanner.Scan(before).Any(span => span.End == before.Length &&
             span.Kind is ProtectedKind.PosixPath or ProtectedKind.WindowsPath);
     }
 
-    /// <summary>確定する text を記録する。text を入れる前に、キャレットの前を deleteBefore 文字だけ消す。</summary>
-    internal static void NoteCommit(CompositionState state, CompositionEnv env, int deleteBefore, ComposedText text)
+    /// <summary>確定する text を記録する。</summary>
+    internal static void NoteCommit(CompositionState state, CompositionEnv env, ComposedText text)
     {
-        var before = env.Context().PrecedingText ?? "";
-        var committed = before[..^Math.Min(deleteBefore, before.Length)] + NotationRules.Read(NotationRules.Write(text, env.Settings.Punctuation), env.Settings.Punctuation);
-        state.Last = state.Last with { Own = new OwnCommit(env.Before, committed.Length > OwnTextLength ? committed[^OwnTextLength..] : committed) };
+        var committed = (env.Context().PrecedingText ?? "") + NotationRules.Read(NotationRules.Write(text, env.Settings.Punctuation), env.Settings.Punctuation);
+        state.Last = new OwnCommit(env.Before, committed.Length > OwnTextLength ? committed[^OwnTextLength..] : committed);
     }
-
-    /// <summary>
-    /// 英文の途中か: 最後の行の日本語の文字より後ろが、空白で区切った英単語 2 語以上で、空白で終わる ("I want ", "Thanks, see ")。
-    /// 日本語の文の中の英単語 ("今日は GitHub ") は 1 語なので当たらない。
-    /// </summary>
-    /// <summary>1 語でも英文の始まりとみなす、行の始めのあいさつ・感動詞。</summary>
-    private static readonly FrozenSet<string> SentenceOpeners = ["hey", "hi", "hello", "oh", "wow", "yeah", "yes", "well", "so", "hmm", "ah", "ooh", "oops", "thanks", "sorry", "please", "dear", "yay", "whoa", "nope", "yep"];
 
     /// <summary>日本語の後ろでも英文の始まりとみなす感動詞 (日本語のローマ字としては使わない綴りのもの)。</summary>
     private static readonly FrozenSet<string> Interjections = ["oh", "wow", "yeah", "ooh", "oops", "whoa", "woah", "yay", "hmm", "hey"];
 
-    internal static bool IsEnglishSentence(string? text)
+    /// <summary>
+    /// 英文の途中か: 最後の行の日本語の文字より後ろが、空白で区切った英単語 2 語以上で、空白で終わる ("I want ", "Thanks, see ")。
+    /// 日本語の文の中の英単語 ("今日は GitHub ") は 1 語なので当たらない。行の始めの 1 語は <see cref="StartsSentence"/> で決める。
+    /// </summary>
+    internal static bool IsEnglishSentence(string? text, WordJudge judge)
     {
         if (string.IsNullOrEmpty(text) || text[^1] != ' ') return false;
         var start = text.Length;
         while (start > 0 && text[start - 1] < 0x80 && text[start - 1] is not ('\n' or '\r')) start--;
         var words = text[start..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        // 行の始めのあいさつ・感動詞 (hey・hi・oh …) なら 1 語でも英文の始まり ("hey " の後の yo)。
-        // ほかの 1 語 (GitHub no repo の GitHub) は、日本語の文の中の英単語のことが多いので 2 語以上
         var lineStart = start == 0 || text[start - 1] is '\n' or '\r';
-        if (lineStart && words is [var first] && SentenceOpeners.Contains(first.TrimEnd(',', '!', '.').ToLowerInvariant())) return true;
+        if (lineStart && words is [var first] && StartsSentence(first.TrimEnd(',', '!', '.'), judge)) return true;
         // 感動詞 (oh・wow・yeah …) は日本語の後ろでも英文の始まり (爆弾にはなれない oh + no! の no を の にしない)
         if (words is [var interjection] && Interjections.Contains(interjection.TrimEnd(',', '!', '.').ToLowerInvariant())) return true;
         // 行の始めの、' で縮めた英語 (I'll・We're・don't) も 1 語で英文の始まり ("I'll " の後の go)。ローマ字には ' が入らない
@@ -92,7 +87,19 @@ internal static class CompositionContext
         return true;
     }
 
-    internal static bool IsEnglishNameContext(string? text) => IsEnglishNameContext(text, IsEnglishSentence(text));
+    /// <summary>
+    /// 行の始めの 1 語で英文が始まるか: 小文字か大文字 1 文字で始まる英単語 (Nice・make・hey)。英単語のすぐ後ろの短い語 (to・sure) を、
+    /// 付属語 (と・すれ) にせず英文の続きとして判定する。
+    /// 固有名詞 (GitHub no repo・Google to Apple)・略語 (PR)・日本語由来の語 (Sushi) は、日本語の文の中に書いて付属語を続けることが多いので除く。
+    /// </summary>
+    private static bool StartsSentence(string word, WordJudge judge)
+    {
+        if (word.Length == 0 || !char.IsAsciiLetter(word[0]) || word.AsSpan(1).ContainsAnyExceptInRange('a', 'z')) return false;
+        var lower = word.ToLowerInvariant();
+        return (judge.IsDictionaryWord(lower) || WordJudge.IsCommonEnglishWord(lower)) && !judge.ProperNouns.Contains(lower) && !WordJudge.IsJapaneseOriginWord(lower);
+    }
+
+    internal static bool IsEnglishNameContext(string? text, WordJudge judge) => IsEnglishNameContext(text, IsEnglishSentence(text, judge));
 
     private static bool IsEnglishNameContext(string? text, bool isEnglishSentence)
     {

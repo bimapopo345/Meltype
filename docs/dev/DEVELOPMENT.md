@@ -14,7 +14,7 @@
 | `src/Meltype.Core.CApi/` | Mac・Linux・TTY・Android 版から呼ぶ C の関数 (Meltype.Core を NativeAOT で dylib・so にする) |
 | `tui/` | Linux の pty で動く端末版 (`meltype-tty`、Python) |
 | `android/` | Android のソフトウェアキーボード (Kotlin・JNI・NativeAOT) |
-| `src/Meltype.Settings/` | 設定アプリ (Windows・Mac・Linux 共通、Avalonia)。設定・ユーザー辞書・定型文・学習データ・バックアップ。各 OS のビルドが NativeAOT で同梱する。Windows のインストーラーのウィザードの画面も出す (`SetupWindow`) |
+| `src/Meltype.Settings/` | 設定アプリ (Windows・Mac・Linux 共通、Avalonia)。設定・ユーザー辞書・学習データ・バックアップ。各 OS のビルドが NativeAOT で同梱する。Windows のインストーラーのウィザードの画面も出す (`SetupWindow`) |
 | `src/Meltype.Setup/`・`src/Meltype.Setup.Core/` | Windows のインストーラー (setup.exe・uninstall.exe。NativeAOT) と、入れる・外す処理 |
 | `mac/` | Mac 版の IME (Swift、Input Method Kit) |
 | `linux/` | Linux 版 (IBus・fcitx5 のエンジン) |
@@ -24,8 +24,7 @@
 | `src/Meltype.Windows.Tests/` | Windows 版のテスト (xUnit) |
 | `src/Meltype.Windows.DevTools/` | Windows 版の調査・パッケージ作成の CLI (`--tip-e2e`・`--runtime-closure` など) |
 | `dictionaries/words/` | 組み込みの語の辞書 (`表記<Tab>CLASS …<Tab>READING …`)。どのファイルも同じに扱う。形式は `src/Meltype.Core/Libraries/Lexicon/WordDictionary.cs` |
-| `dictionaries/special/` | ファイルごとに使い道の違う組み込みの辞書 (Mozc・Zenzai が誤変換する語・絵文字)。形式は語の辞書と同じで、使う側がファイルの名前で読む |
-| `dictionaries/tables/` | 組み込みの表 (読みの一覧・英単語・かな配列など)。形式はファイルごとに違い、`tools/check-dictionaries.ts` が検査する |
+| `dictionaries/special/` | ファイルごとに使い道と形式の違う組み込みの辞書 (読みの一覧・英単語・かな配列・Mozc と Zenzai が誤変換する語・絵文字など)。使う側がファイルの名前で読む。語の辞書の形式のファイル (`WordDictionary.SpecialNames`) は `WordDictionaryTests`、ほかは `tools/check-dictionaries.ts` が検査する |
 | `tools/` | 辞書の生成と検査 |
 | `packaging/` | 配布用のファイル (インストーラー・自動更新・Meltype IME の登録) |
 | `web/` | 公式サイトと報告フォーム (Cloudflare Workers) |
@@ -162,7 +161,7 @@ node bots/github/pr-checks.ts compare "$tmp/base.json" "$tmp/current.json" "$tmp
 
 <a name="よく使う語の判定の変化"></a>
 **よく使う語の判定の変化 (影響範囲の確認)**: 品質テストの例は数百個なので、そこに無い語が変わっても気づけません。
-「精度の比較」は、よく使う語の読み (`dictionaries/tables/readings.txt` をローマ字にしたもの)・英単語 (`dictionaries/tables/english-words.txt`)・日本語の文の中に英単語を入れた入力 (`soredealcoholicwotsukau` など約 550 例) を 1 つずつ打って確定し、main と見え方が変わった語を「結果が変わった例」に出します。
+「精度の比較」は、よく使う語の読み (`dictionaries/special/readings.txt` をローマ字にしたもの)・英単語 (`dictionaries/special/english-words.txt`)・日本語の文の中に英単語を入れた入力 (`soredealcoholicwotsukau` など約 550 例) を 1 つずつ打って確定し、main と見え方が変わった語を「結果が変わった例」に出します。
 変わった語が間違いとは限らない (直したかった語は変わって当然) ので期待を持たず、意図しない語が変わっていないかを人が確かめるための参考にします。
 
 ## 配布用のパッケージを作る

@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// 表 (dictionaries/tables/*.txt) の形式を確かめる (Pull Request のチェック「辞書の形式」で使う)。
-// 語の辞書 (dictionaries/words/*.txt) は Core の WordDictionary が読めない行を例外にするので、Meltype.Core.Tests の WordDictionaryTests が検査する。
-//   node tools/check-dictionaries.ts [ファイル …]   … 省略するとすべての表
+// dictionaries/special/*.txt の形式を確かめる (Pull Request のチェック「辞書の形式」で使う)。
+// 語の辞書の形式のファイル (dictionaries/words/*.txt と wordDictionaries) は Core の WordDictionary が読めない行を例外にするので、
+// Meltype.Core.Tests の WordDictionaryTests が検査する。
+//   node tools/check-dictionaries.ts [ファイル …]   … 省略すると dictionaries/special/ のすべての辞書
 // 読み込めない行 (エラー) があれば終了コード 1。直した方がよい行 (警告) は表示だけ。
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const self = fileURLToPath(import.meta.url);
-const root = path.join(path.dirname(self), "..", "dictionaries", "tables");
+const root = path.join(path.dirname(self), "..", "dictionaries", "special");
+// dictionaries/special/ のうち語の辞書の形式のファイル (Core の WordDictionary.SpecialNames)
+const wordDictionaries = new Set([
+  "cheap-zenzai-clone.txt",
+  "zenzai-guesses-wrong.txt",
+  "emoji.txt",
+  "emoji-cldr.txt",
+]);
 const hiragana = /^[ぁ-ゖー゛゜ゔ]+$/;
 const kana = /^[ぁ-ゖァ-ヺー・ゔヴ]+$/;
 // Core (WordList.ParseWords・ProperNouns.AddText) の語の区切り。全角空白は区切りでない (含むトークンは語にならず捨てられる)
@@ -45,6 +53,13 @@ export interface Issue {
   message: string;
 }
 
+// 英単語の一覧 (treat-as-english.txt・english-before-suru.txt・math-functions.txt・romanized-japanese.txt)。Core は小文字にして読む
+const englishWords: Config = {
+  format: words((w) =>
+    /^[A-Za-z][A-Za-z0-9_'-]*$/.test(w) ? null : `「${w}」が英字の語でない`,
+  ),
+  keysOf: (line) => [[line.trim().toLowerCase(), line.trim().toLowerCase()]],
+};
 /**
  * 辞書ごとの扱い。各辞書には既定 (checkDictionary) と違う項目だけを書く。
  *   format    … # 以降を除いた行を渡すと、エラーの並び (null は問題なし) を返す。必須
@@ -66,7 +81,7 @@ const dictionaries: Record<string, Config> = {
         .map((w) => `「${w}」がカタカナでない`),
     ]),
   },
-  "propernouns.txt": {
+  "propernouns-even-if-romaji.txt": {
     // Core (ProperNouns) は空白・タブ・, で区切った語のうち、ASCII の図形文字だけの語を登録し、それ以外は黙って捨てる。
     // 英字を含まない語は、判定で固有名詞として区切らない
     format: words((w) =>
@@ -81,15 +96,11 @@ const dictionaries: Record<string, Config> = {
     // 分類ごとに同じ語を置いてよい (同じ綴りなら正規形は変わらない)
     allowRepeats: true,
   },
-  // Core は小文字にして読むので、大文字を含んでも同じ語 (日本語由来の節は sections で見る)
-  "english.txt": {
-    format: words((w) =>
-      /^[A-Za-z][A-Za-z0-9_'-]*$/.test(w) ? null : `「${w}」が英字の語でない`,
-    ),
-    // Core は小文字にして読む
-    keysOf: (line) => [[line.trim().toLowerCase(), line.trim().toLowerCase()]],
-    sections: japaneseOriginSection,
-  },
+  // Core は小文字にして読むので、大文字を含んでも同じ語
+  "treat-as-english.txt": englishWords,
+  "english-before-suru.txt": englishWords,
+  "math-functions.txt": englishWords,
+  "romanized-japanese.txt": englishWords,
   "english-words.txt": {
     format: words((w) =>
       /^[a-z]{2,}$/.test(w) ? null : `「${w}」が小文字の英字の語でない`,
@@ -105,7 +116,7 @@ const dictionaries: Record<string, Config> = {
     keysOf: (line) => coreTokens(line).map((w) => [w, w]),
   },
   // ローマ字として最後まで読めても英語にする語。ファイル冒頭の決まりどおり 3 文字以上だけ。Core は小文字にして読む
-  "english-readable.txt": {
+  "english-even-if-romaji.txt": {
     format: words((w) =>
       /^[A-Za-z]{3,}$/.test(w) ? null : `「${w}」が 3 文字以上の英字の語でない`,
     ),
@@ -113,7 +124,7 @@ const dictionaries: Record<string, Config> = {
     keysOf: (line) =>
       coreTokens(line).map((w) => [w.toLowerCase(), w.toLowerCase()]),
   },
-  "japanese.txt": {
+  "treat-as-japanese.txt": {
     format: words((w) =>
       /^[a-z]+$/.test(w) ? null : `「${w}」が小文字のローマ字でない`,
     ),
@@ -200,7 +211,7 @@ const dictionaries: Record<string, Config> = {
         : `出し始める読み「${start}」が、読み「${reading}」の打ちかけでない`,
     ]),
   },
-  "misspellings.txt": {
+  "did-you-mean.txt": {
     format: tabbed(1, 2, (fields) =>
       fields.map((f) => (kana.test(f) ? null : `「${f}」がかなでない`)),
     ),
@@ -328,8 +339,6 @@ const dictionaries: Record<string, Config> = {
     sections: keigoSection,
   },
 };
-// 国名の語 (tools/make-countries.ts で作る)。Core は propernouns.txt と同じく読む
-dictionaries["countries.txt"] = dictionaries["propernouns.txt"]!;
 
 function spaced(check: (reading: string, rest: string[]) => Problem[]): Format {
   return (line) => {
@@ -368,38 +377,6 @@ function tabbed<Min extends 1 | 2 | 3 | 4 | 5>(
       ];
     if (fields.some((f) => f !== f.trim())) return ["欄の前後に空白がある"];
     return check(fields as Fields<Min>);
-  };
-}
-
-/**
- * english.txt の日本語由来の節の検査を作る。
- * Core (CompositionDetector.JapaneseOriginWords) は「# ---」で始まる行を節の見出しとし、「日本語由来」を含む節では
- * 空行までの # で始まらない行を、# 以降も含めて半角空白だけで区切り、小文字にせずに日本語由来の語とする
- */
-function japaneseOriginSection(): (line: string) => string[] {
-  let inSection = false;
-  return (line) => {
-    if (line.startsWith("# ---")) {
-      inSection = line.includes("日本語由来");
-      return [];
-    }
-    if (!inSection || line.startsWith("#")) return [];
-    if (line.trim() === "") {
-      inSection = false;
-      return [];
-    }
-    return [
-      line.includes("#")
-        ? "日本語由来の節では行末にコメントを書けない (Core は # 以降も日本語由来の語として読む)"
-        : null,
-      // Core と同じく半角空白で分けて前後の空白を除いた語に、タブ・全角空白・, が残れば、その語は日本語由来の語にならない
-      line.split(" ").some((w) => /[\t\u3000,]/.test(w.trim()))
-        ? "日本語由来の節では語をタブ・全角空白・, で区切れない (Core は半角空白でだけ区切る)"
-        : null,
-      /[A-Z]/.test(line)
-        ? "日本語由来の節では大文字を使えない (Core は小文字にせずに読むので、小文字で引いても見つからない)"
-        : null,
-    ].filter((p): p is string => Boolean(p));
   };
 }
 
@@ -563,13 +540,11 @@ function isMain(): boolean {
 }
 
 if (isMain()) {
-  const files =
+  const files = (
     process.argv.slice(2).length > 0
-      ? process.argv
-          .slice(2)
-          .map((f) => path.basename(f))
-          .filter((f) => f.endsWith(".txt"))
-      : fs.readdirSync(root).filter((f) => f.endsWith(".txt"));
+      ? process.argv.slice(2).map((f) => path.basename(f))
+      : fs.readdirSync(root)
+  ).filter((f) => f.endsWith(".txt") && !wordDictionaries.has(f));
   let errors = 0,
     warnings = 0;
   const report = [];
@@ -578,7 +553,7 @@ if (isMain()) {
     if (!fs.existsSync(full)) continue; // 消した辞書
     const result = checkDictionary(file, fs.readFileSync(full, "utf8"));
     const where = (p: Issue): string =>
-      `file=dictionaries/tables/${file}${p.line ? `,line=${p.line}` : ""}`;
+      `file=dictionaries/special/${file}${p.line ? `,line=${p.line}` : ""}`;
     for (const p of result.errors)
       report.push(`::error ${where(p)}::${p.message}`);
     for (const p of result.warnings)

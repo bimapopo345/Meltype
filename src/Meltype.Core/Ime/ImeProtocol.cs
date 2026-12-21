@@ -217,7 +217,10 @@ public enum ImeTrait
     Numeric,
     /// <summary>入力を覚えないように求める (TSF の IS_PRIVATE・IBus の InputHints.PRIVATE・fcitx5 の CapabilityFlag::Sensitive・Android の IME_FLAG_NO_PERSONALIZED_LEARNING)。</summary>
     Private,
-    /// <summary>ゲーム。事実でなく、Windows のフロントが実行ファイルの場所 (ゲームのフォルダー) とウィンドウのクラス (ゲームエンジン) から推測した結果。</summary>
+    /// <summary>
+    /// ゲーム。事実でなく、Windows のフロントが実行ファイルの場所 (ゲームのフォルダー) とウィンドウのクラス (ゲームエンジン) から推測した結果。
+    /// Linux はフロントが送らず、Core が X の前面のウィンドウから付ける (LinuxGameWindow)。
+    /// </summary>
     Game,
     /// <summary>
     /// フォーカスのある所が入力欄ではない。キーボードフックのフロントは UI Automation から推測し (事実でない)、
@@ -229,7 +232,8 @@ public enum ImeTrait
     /// <summary>入力先で日本語以外の入力言語 (キーボード) を選んでいる (キーボードフックのフロント)。</summary>
     OtherLanguage,
     /// <summary>
-    /// 前面のウィンドウに IME の入力コンテキストが結び付いている (キーボードフックのフロントが、既定の IME ウィンドウに聞いた変換モードと開閉から知る)。
+    /// 前面のウィンドウに IME の入力コンテキストが結び付いている。キーボードフックのフロントは、既定の IME ウィンドウに聞いた変換モードと開閉から知る。
+    /// Meltype IME は、入力コンテキストを外した (文書フォーカスが null になり、ImmGetContext が NULL) のを見たウィンドウで、文書フォーカスがあれば送る。
     /// Unity などのゲームは、チャット欄にフォーカスがあるときだけ結び付けるので、ゲームでは「チャット欄が開いている」(ImeFields.IsGameChat)。
     /// UI Automation に出ないゲームの入力欄を知る、唯一の手がかり。ゲーム以外のアプリは、入力欄でなくても結び付けたままのことが多い。
     /// </summary>
@@ -274,7 +278,7 @@ public sealed record ImeField
 
 public sealed record ImeCaret
 {
-    /// <summary>キャレットが動いたかもしれない (クリック・フロントが通したキー・別の入力欄)。前の語を確定し直さない。</summary>
+    /// <summary>キャレットが動いたかもしれない (クリック・フロントが通したキー・別の入力欄)。直前の確定を次の語の文脈に使わない。</summary>
     public bool Moved { get; init; }
     /// <summary>キャレットを動かした、フロントがアプリに通したキー。0 はキーなし (クリックなど)。null は文字が変わっただけ。</summary>
     public int? PassedKey { get; init; }
@@ -360,8 +364,7 @@ public sealed record ImeShortcut(int Vk, int Modifiers);
 /// <list type="bullet">
 /// <item>consumed: true ならキーをアプリに通さない。</item>
 /// <item>commits: 順に text を確定する (前の確定の後ろに続ける)。removeBefore があれば、キャレットの前のその文字を消してから入れる (本体がキャレットの前と照合済み)。
-/// moveCaretBack は確定したあとにキャレットを左へ戻す数 (UTF-16)。insertByPaste はキーを送らずに貼り付けで入れる (キーを送って入れるフロントだけが使う)。
-/// currentWord は、確定し直すときに今確定した語 (TSF が Chrome で編集を 2 回に分けるのに使う)。</item>
+/// moveCaretBack は確定したあとにキャレットを左へ戻す数 (UTF-16)。insertByPaste はキーを送らずに貼り付けで入れる (キーを送って入れるフロントだけが使う)。</item>
 /// <item>view: null なら変換中の表示を消す。text (確定される形)・clauses・hint・spellingSuggestion・typedKeys は、あればそのまま出す。</item>
 /// <item>view.candidates: null なら一覧を出さない。番号は numbered のときだけ出す。selectedMeaning は選んでいる候補で meaningDelayMs 止まったら出す。
 /// 番号で選ぶ出来事 (CandidateClicked・CandidateHighlighted) の index は、この一覧の番号。</item>

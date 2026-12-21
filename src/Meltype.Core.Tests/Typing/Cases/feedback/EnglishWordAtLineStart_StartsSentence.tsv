@@ -1,0 +1,11 @@
+# 行の始めの英単語 1 語の後ろの短い語 (to・sure) は、付属語 (と・すれ) にせず英文の続きにする
+nice to meet you	nice to meet you
+Nice to meet you	Nice to meet you
+Make sure you have time	Make sure you have time
+# 固有名詞・略語・日本語の名前の後ろは、日本語の文の中の英単語として付属語を続ける
+PR no review	PR のreview
+Python no repo	Python のrepo
+Taro ha	Taro は
+# 英文の始まりでも、空白を入れずに続けた日本語は日本語のまま
+meeting nojikan	meeting のじかん
+deploy ga owatta	deploy がおわった

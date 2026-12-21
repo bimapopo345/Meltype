@@ -17,7 +17,7 @@ public static class ContextBoundaryTests
         {
             PrecedingEnglish = before.Length == 0 ? null : true,
             PrecedingEnglishSentence = before.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2,
-            PrecedingEnglishName = CompositionContext.IsEnglishNameContext(before),
+            PrecedingEnglishName = CompositionContext.IsEnglishNameContext(before, detector.Words),
         };
         return (new CompositionTextState(), TestSupport.Env(detector, new Settings { AutoDetection = !manual }) with { Context = () => context, Languages = memory });
     }

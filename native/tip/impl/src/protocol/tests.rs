@@ -7,7 +7,7 @@ use crate::text::Wide;
 const OUTPUT: &str = r#"{"version":1,"state":{"handlesInput":true,"imeOpen":true,"languageMode":"Japanese","modeIndicatorMs":0,
     "capture":{"printableAscii":true,"printableAsciiExcept":"l","kanaKeys":[],"shortcuts":[{"vk":25,"modifiers":0},{"vk":32,"modifiers":1}],
     "ctrlKeysWhileComposing":[{"vk":72,"modifiers":2}],"keyReleases":false,"altKeys":false},"revision":3},
-    "result":{"consumed":true,"commits":[{"text":"今日","removeBefore":null,"currentWord":null,"moveCaretBack":0,"insertByPaste":false}],
+    "result":{"consumed":true,"commits":[{"text":"今日","removeBefore":null,"moveCaretBack":0,"insertByPaste":false}],
     "view":{"text":"は","converting":true,"clauses":["は"],"selectedClause":0,"caretBack":0,"hint":"","spellingSuggestion":null,"typedKeys":null,
     "candidates":{"items":["は","葉"],"notes":[null,"英訳"],"colors":[null,null],"numbered":true,"selected":-1,"selectedMeaning":null,"meaningDelayMs":1500}}}}"#;
 
@@ -65,10 +65,11 @@ fn writes_key_event_with_anchor() {
 }
 
 #[test]
-fn writes_numeric_and_email_traits() {
-    let field = Field::Read(FieldText { traits: Traits { numeric: true, email: true, ..Traits::default() }, ..FieldText::default() });
+fn writes_traits() {
+    let field =
+        Field::Read(FieldText { traits: Traits { numeric: true, email: true, ime_context: true, ..Traits::default() }, ..FieldText::default() });
     let json = serde_json::to_string(&field).unwrap();
-    assert_eq!(json, r#"{"composing":false,"traits":["Numeric","Email"]}"#);
+    assert_eq!(json, r#"{"composing":false,"traits":["Numeric","Email","ImeContext"]}"#);
 }
 
 #[test]

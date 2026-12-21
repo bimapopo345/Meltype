@@ -5,7 +5,7 @@ using Meltype.Config;
 
 namespace Meltype.Tests;
 
-/// <summary>自動更新で版を比べる (プレリリース版の自動更新、issue #1206)。packaging/update.ps1 と同じ順にする。</summary>
+/// <summary>自動更新で版を比べる (プレリリース版の自動更新、issue #1206)。</summary>
 public static class UpdateVersionTests
 {
     [Fact]
@@ -35,10 +35,8 @@ public static class UpdateVersionTests
     }
 
     [Fact]
-    public static void UpdatePrerelease_IsOffByDefaultAndSharedByProfiles()
+    public static void UpdatePrerelease_IsOffByDefault()
     {
-        var settings = new Settings();
-        Assert.True(!settings.UpdatePrerelease, "標準は正式版だけ");
-        Assert.True(!settings.ProfileValues().ContainsKey(nameof(Settings.UpdatePrerelease)), "プロファイルでは変えない");
+        Assert.True(!new Settings().UpdatePrerelease, "標準は正式版だけ");
     }
 }

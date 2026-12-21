@@ -6,7 +6,7 @@ using Meltype.Detection;
 namespace Meltype.Ime;
 
 /// <summary>
-/// 設定アプリのユーザー辞書の登録で打った読みを、ひらがなにする。読みはローマ字で打ってもよい (kigoutou → きごうとう)。
+/// 設定アプリのユーザー辞書の登録で打った読みを、登録する読みにする。ローマ字はひらがなにし (kigoutou → きごうとう)、全体がかなにならない読みは半角のまま残す (ast・;ty)。
 /// ユーザーのローマ字の表 (dataDirectory/dictionaries/romaji.txt) も使う。
 /// </summary>
 public sealed class TypedReading(string dataDirectory)
@@ -16,6 +16,10 @@ public sealed class TypedReading(string dataDirectory)
     public string ToHiragana(string input)
     {
         var text = input.Trim();
-        return text.Any(char.IsAsciiLetter) ? _romaji.ConvertLenient(text.ToLowerInvariant(), final: true) : text;
+        if (!text.Any(char.IsAsciiLetter)) return text;
+        var lower = text.ToLowerInvariant();
+        var kana = _romaji.ConvertLenient(lower, final: true);
+        // 全体がかなにならなければ、打った半角のまま読みにする (ast・;ty)。変換は打った半角全体を小文字にして読みとして引く (Sentences.HasRegisteredReading)
+        return kana.Any(c => c is > ' ' and <= '~' && !char.IsAsciiDigit(c)) ? lower : kana;
     }
 }

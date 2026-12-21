@@ -8,7 +8,7 @@ namespace Meltype.Conversion.Utility;
 
 /// <summary>
 /// 「こみけ」に、開催中か次のコミックマーケットの回・初日までの日数・会期を出す。
-/// 会期はリリースのときに tools/make-comiket.ts で dictionaries/tables/comiket.txt に書いて同梱する。使うときにネットにはつながない。
+/// 会期はリリースのときに tools/make-comiket.ts で dictionaries/special/comiket.txt に書いて同梱する。使うときにネットにはつながない。
 /// </summary>
 internal sealed class ComiketConversion : IUtilityConversion
 {

@@ -60,7 +60,7 @@ internal static class Sentences
             IReadOnlyList<string> registered = env.Sources.UserDictionary?.Lookup(typedRaw.ToLowerInvariant()) ?? [];
             var reading = ClauseCandidates.RomajiReading(env, typedRaw);
             List<string> romaji = reading is null ? [] : ClauseCandidates.JapaneseCandidates(env, reading, null, EngineClauses.SegmentBefore(env, ""), ConversionUse.Sentence);
-            var english = ClauseCandidates.EnglishCandidates(env, RewriteRules.Word(typedRaw, env.Rewriting));
+            var english = ClauseCandidates.EnglishCandidates(RewriteRules.Word(typedRaw, env.Rewriting));
             return new StartedSentence.Registered(new Clause.English(typedRaw, preferJapanese
                 ? ClauseCandidates.Distinct([.. registered, .. romaji, .. english])
                 : ClauseCandidates.Distinct([.. registered, .. english, .. romaji]))

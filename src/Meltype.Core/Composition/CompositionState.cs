@@ -20,7 +20,7 @@ namespace Meltype.Composition;
 internal sealed record CompositionEnv(CompositionDetector Detector, ConversionService Conversion, CompositionServices Services, Config.Settings Settings)
     : ConversionEnv(Detector, Conversion, Services, Settings)
 {
-    public CompositionLearning Learning { get; } = new(Services, Settings.LogTypedText, Detector.ProperNouns);
+    public CompositionLearning Learning { get; } = new(Services, Settings.LogTypedText);
 
     /// <summary>キーの働き。設定を読み直したときに作ったものを渡す。渡さなければ、使うときに Settings から作る。</summary>
     public Keymap Keymap { get => field ??= Keymap.FromSettings(Settings); init; }

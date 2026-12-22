@@ -231,7 +231,8 @@ internal static class TextComposer
             if (segment.IsEnglish)
             {
                 result.Add([new TypingClause.Typed(segment.Kana, typed[i]) { Raw = segment.Raw }]);
-                before.Append(typed[i].Text);
+                // 英語の区間は打った文字 (github) を変換エンジンに渡す。書き換えた表記 (GitHub) は見せる文字にだけ使う
+                before.Append(segment.Raw);
                 continue;
             }
             var isLast = i == segments.Count - 1;

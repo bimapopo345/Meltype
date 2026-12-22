@@ -15,6 +15,7 @@ using Meltype.Input;
 using Meltype.Learning;
 using Meltype.Libraries.Chars;
 using Meltype.Notation;
+using Meltype.Rewriting;
 using static Meltype.DevTools.TypingHarness;
 
 namespace Meltype.Tests;
@@ -621,21 +622,23 @@ public static class NotationTypingTests
             Assert.Equal(expected, k.Showing, $"「{typed}」");
         }
 
-        // 変換候補では iPhone が先頭、Space で小文字の iphone にも戻せる
+        // 変換候補は 直した形 → 打ったまま → 先頭だけ大文字 → すべて大文字 → 全角。打ったままを選んだら直さずに確定する
         var conv = new Keyboard();
         conv.Type("iphonede");
         conv.Press(VirtualKeys.Left); // で
         conv.Press(VirtualKeys.Left); // iPhone
-        Assert.Equal("iPhone", conv.Host.View!.Clauses![0], "自動大文字化の対象は第1候補になる");
+        Assert.Equal("iPhone|iphone|Iphone|IPHONE|ｉｐｈｏｎｅ", string.Join("|", conv.Host.View!.Candidates.Take(5)));
         conv.Type(" ");
-        Assert.Equal("iphone", conv.Host.View!.Clauses![0], "Space で小文字のままにも戻せる");
+        Assert.Equal("iphone", conv.Host.View!.Clauses![0], "Space で打ったままの小文字に戻せる");
+        conv.Type("\n");
+        Assert.Equal("iphoneで", conv.Host.Document, "候補から選んだ小文字は直さない");
+        conv.Type("iphone");
+        Assert.Equal("iPhone", conv.Showing, "小文字を選んでも覚えない");
 
         // ドメインの一部 (github.com・google.github) は、変換しても小文字が第1候補のまま
         var domain = new Keyboard { SeparateKeyRoles = true };
         domain.Type("github.com ");
         Assert.Equal("github", domain.Host.View!.Clauses![0], "ドメインの先頭は小文字が第1候補");
-        domain.Type("\ngithub");
-        Assert.Equal("GitHub", domain.Showing, "ドメインのまま確定しても小文字として学習しない");
         var sub = new Keyboard { SeparateKeyRoles = true };
         sub.Type("google.github ");
         Assert.Equal("github", sub.Host.View!.Clauses![2], "ドメインの後ろも小文字が第1候補");
@@ -660,66 +663,62 @@ public static class NotationTypingTests
         manual.Type("github");
         Assert.True(manual.Host.View?.Hint?.StartsWith("Tab → GitHub (英字に)", StringComparison.Ordinal) == true, manual.Host.View?.Hint ?? "");
 
-        // F9 (全角英数) や F10 2 回 (すべて大文字) で確定しても、小文字としては学習しない
-        var f9 = new Keyboard();
-        f9.Type("github");
-        f9.Press(VirtualKeys.F9);
-        f9.Type("\n");
-        Assert.Equal("ｇｉｔｈｕｂ", f9.Host.Document);
-        f9.Type("github");
-        Assert.Equal("GitHub", f9.Showing, "F9 で全角にした後は小文字として学習しない");
-
-        var f10Upper = new Keyboard();
-        f10Upper.Type("github");
-        f10Upper.Press(VirtualKeys.F10);
-        f10Upper.Press(VirtualKeys.F10);
-        f10Upper.Type("\n");
-        Assert.Equal("GITHUB", f10Upper.Host.Document);
-        f10Upper.Type("github");
-        Assert.Equal("GitHub", f10Upper.Showing, "F10 で大文字にした後は小文字として学習しない");
-
-        // F10 で小文字にして確定した語は、次から所有格も含め小文字のままにする
-        var f10 = new Keyboard();
-        f10.Type("github");
-        f10.Press(VirtualKeys.F10);
-        f10.Type("\n");
-        Assert.Equal("github", f10.Host.Document);
-        f10.Type("github");
-        Assert.Equal("github", f10.Showing, "F10 で小文字を選んだ後は小文字のまま");
-        f10.Type("'s");
-        Assert.Equal("github's", f10.Showing, "小文字を覚えた語は所有格も小文字のまま");
-
-        // 変換候補で小文字を選んだ語も、次から小文字のままにし、正式表記を選び直したときだけ戻す
-        var choice = new Keyboard();
-        choice.Type("iphonede");
-        choice.Press(VirtualKeys.Left); // で
-        choice.Press(VirtualKeys.Left); // iPhone
-        choice.Type(" ");               // iphone
-        choice.Type("\n");
-        Assert.Equal("iphoneで", choice.Host.Document);
-        choice.Type("iphonede");
-        Assert.Equal("iphoneで", choice.Showing, "候補で小文字を選んだ後は小文字のまま");
-        choice.Press(VirtualKeys.Left); // で
-        choice.Press(VirtualKeys.Left); // iphone
-        choice.Type("   ");             // iPhone → Iphone → IPHONE
-        Assert.Equal("IPHONE", choice.Host.View!.Clauses![0]);
-        choice.Type("\n");
-        choice.Type("iphonede");
-        Assert.Equal("iphoneで", choice.Showing, "全大文字を選んでも小文字の学習は消さない");
-        choice.Press(VirtualKeys.Left); // で
-        choice.Press(VirtualKeys.Left); // iphone
-        choice.Type(" ");               // iPhone
-        choice.Type("\n");
-        choice.Type("iphone");
-        Assert.Equal("iPhone", choice.Showing, "候補で正式表記を選び直したら戻る");
-
-        // ユーザーの propernouns.txt は同梱の表記を上書きでき、追加した語も自動で直す
+        // ユーザーの propernouns.txt は同梱の表記を上書きでき (小文字で書けば小文字のまま)、追加した語も直す
         using var userDir = new TempDirectory();
         userDir.Write("propernouns.txt", "github MyApp");
         var nouns = ProperNouns.Load(userDir.Path);
-        Assert.Equal(null, nouns.AutoCanonical("github"), "ユーザーの propernouns.txt で小文字に上書きできる");
-        Assert.Equal("MyApp", nouns.AutoCanonical("myapp"), "ユーザーの propernouns.txt で追加した語も自動で直す");
+        var context = new TypedContext(word => nouns.Canonical(word));
+        Assert.Equal("github", RewriteRules.Word("github", context).Text, "ユーザーの propernouns.txt で小文字に上書きできる");
+        Assert.Equal("MyApp", RewriteRules.Word("myapp", context).Text, "ユーザーの propernouns.txt で追加した語も直す");
     }
+
+    [Fact]
+    public static void ProperNouns_AreNotRecasedByF10()
+    {
+        // F10 (半角英数・打ったまま) は打ったまま確定する。覚えないので、次に打てばまた直す
+        var k = new Keyboard();
+        k.Type("github");
+        k.Press(VirtualKeys.F10);
+        Assert.Equal("github", k.Showing);
+        k.Type("\n");
+        Assert.Equal("github", k.Host.Document);
+        k.Type("github");
+        Assert.Equal("GitHub", k.Showing);
+
+        // 変換中の文節の F10 も打ったまま
+        var conv = new Keyboard { FunctionKeysAffectSelectedClause = true };
+        conv.Type("nihongowogithubto ");
+        conv.Press(VirtualKeys.Right);
+        Assert.Equal("にほんごを|GitHub|と", string.Join("|", conv.Host.View!.Clauses!));
+        conv.Press(VirtualKeys.F10);
+        Assert.Equal("にほんごを|github|と", string.Join("|", conv.Host.View!.Clauses!));
+    }
+
+    [Fact]
+    public static void ProperNouns_AreSentToTheEngineAsTyped()
+    {
+        // 変換エンジンの読み・文脈は打った英字 (github) で、書き換えた表記 (GitHub) にしない
+        var engine = new RecordingConverter();
+        var k = new Keyboard(converter: engine);
+        k.Type("githubnohanasi");
+        Assert.Equal("GitHubのはなし", k.Showing);
+        k.Type(" ");
+        Assert.Contains(engine.Requests, r => r.Contains("github", StringComparison.Ordinal));
+        Assert.DoesNotContain(engine.Requests, r => r.Contains("GitHub", StringComparison.Ordinal));
+    }
+
+    /// <summary>頼まれた読みと前の文脈を残し、何も答えない変換エンジン。</summary>
+    private sealed class RecordingConverter : TestConverter
+    {
+        public List<string> Requests { get; } = [];
+
+        public override IReadOnlyList<ConversionClause>? ConvertClauses(string hiragana, string? before)
+        {
+            Requests.Add($"{before}|{hiragana}");
+            return null;
+        }
+    }
+
     [Fact]
     public static void Symbols_StartComposition()
     {

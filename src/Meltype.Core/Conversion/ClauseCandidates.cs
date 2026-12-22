@@ -163,13 +163,12 @@ internal static class ClauseCandidates
         return clause with { Built = [.. clause.Built.Where(c => !block.Contains(c)), .. block] };
     }
 
-    /// <summary>英語の文節の候補: 書き換えた形 (iPhone など自動で大文字小文字を直す固有名詞) → 打ったまま → 固有名詞の正しい形 → 先頭だけ大文字 → すべて大文字 → 全角。</summary>
-    internal static List<string> EnglishCandidates(ConversionEnv env, Rewritten word)
+    /// <summary>英語の文節の候補: 書き換えた形 (iPhone など自動で大文字小文字を直す固有名詞) → 打ったまま → 先頭だけ大文字 → すべて大文字 → 全角。</summary>
+    internal static List<string> EnglishCandidates(Rewritten word)
     {
         var raw = word.Original[0].Text;
-        var canonical = env.Detector.ProperNouns.Canonical(raw.ToLowerInvariant());
         var capitalized = raw.Length > 0 ? char.ToUpperInvariant(raw[0]) + raw[1..] : raw;
-        return Distinct([.. word.Candidates, canonical, capitalized, raw.ToUpperInvariant(), TextChars.ToFullWidth(raw)]);
+        return Distinct([.. word.Candidates, capitalized, raw.ToUpperInvariant(), TextChars.ToFullWidth(raw)]);
     }
 
     /// <summary>

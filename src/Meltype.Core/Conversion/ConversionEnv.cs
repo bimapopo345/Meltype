@@ -13,7 +13,7 @@ namespace Meltype.Conversion;
 /// (判定器・変換サービス・辞書・学習データ・入力欄のアプリの設定・OS の値)。Composition の CompositionEnv がこれを継いで、出来事ごとに作る。
 /// </summary>
 internal record ConversionEnv(CompositionDetector Detector, ConversionService Conversion, ConversionSources Sources, Config.Settings Settings)
-    : TextEnv(Detector, Settings, Sources.History, Sources.Languages)
+    : TextEnv(Detector, Settings, Sources.Languages)
 {
     /// <summary>
     /// 変換エンジンの答えを後から受け取れるフロント (答えが届いたら Composition の CompositionController.RefreshConversion を呼ぶ) か。
@@ -43,7 +43,7 @@ internal record ConversionEnv(CompositionDetector Detector, ConversionService Co
     public Func<string?> OtherTipVersion { get; init; } = () => null;
 
     /// <summary>ユーザーが選び直して覚えた、読み reading の変換 (次から最初の候補にする)。無ければ null。</summary>
-    public string? LearnedConversion(string reading) => History?.Get(reading);
+    public string? LearnedConversion(string reading) => Sources.History?.Get(reading);
 }
 
 /// <summary>文節を作る処理が使う辞書・学習データと、設定でない外の入力。Composition の CompositionServices がこれを継ぐ。</summary>

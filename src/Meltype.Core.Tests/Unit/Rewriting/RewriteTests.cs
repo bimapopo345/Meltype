@@ -8,7 +8,7 @@ namespace Meltype.Tests;
 /// <summary>書き換えの規則 (<see cref="RewriteRules"/>) の表。</summary>
 public static class RewriteTests
 {
-    private static readonly TypedContext Context = new(word => word switch { "github" => "GitHub", "iphone" => "iPhone", _ => null });
+    private static readonly TypedContext Context = new(word => word switch { "github" => "GitHub", "iphone" => "iPhone", "google" => "Google", _ => null });
 
     private static RewriteClause E(string text) => new(RewriteClauseKind.English, text);
 
@@ -23,6 +23,9 @@ public static class RewriteTests
                  {
                      ([E("github")], ["GitHub"]),
                      ([E("hello")], ["hello"]),
+                     ([E("google")], ["google"]), // 先頭だけ大文字の表記は直さない
+                     ([E("IPHONE")], ["IPHONE"]), // 自分で大文字を混ぜて打った語
+                     ([E("iphone's")], ["iPhone's"]),
                      ([J("github"), P("github")], ["github", "github"]),
                      ([J("kyouha"), E("github"), J("ni")], ["kyouha", "GitHub", "ni"]),
                      ([E("github"), E("."), E("com")], ["github", ".", "com"]), // ドメイン

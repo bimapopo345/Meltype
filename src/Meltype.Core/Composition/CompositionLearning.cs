@@ -16,7 +16,7 @@ namespace Meltype.Composition;
 /// 学習しない候補は <see cref="Learnable"/> の 1 か所で決める。
 /// </summary>
 /// <param name="recordText">覚えた語をログに出すか (設定「ログに入力した文字を残す」)。</param>
-internal sealed partial class CompositionLearning(CompositionServices services, bool recordText, ProperNouns? properNouns = null)
+internal sealed partial class CompositionLearning(CompositionServices services, bool recordText)
 {
     /// <summary>計算の言葉 (かける・わる …) の文節の読み。前後に数字が付いていてもよい (変換エンジンが 3かける を 1 つの文節にする)。</summary>
     [GeneratedRegex("^[0-9０-９]*(?:かける|わる|たす|ひく|ぷらす|まいなす|いこーる)[0-9０-９]*$")]
@@ -34,7 +34,6 @@ internal sealed partial class CompositionLearning(CompositionServices services, 
     public void Learn(IReadOnlyList<ChosenClause> clauses)
     {
         LearnLanguages(clauses);
-        LearnProperNounCase(clauses);
         LearnTranslationsAndFormats(clauses);
         LearnConversions(clauses);
     }
@@ -50,18 +49,6 @@ internal sealed partial class CompositionLearning(CompositionServices services, 
         foreach (var clause in clauses.Where(c => c.IsEnglish && TextChars.IsJapaneseText(c.Text) && c.Reading.All(char.IsAsciiLetter) && Learnable(c)))
         {
             services.Languages?.Remember(clause.Reading, english: false, recordText: recordText);
-        }
-    }
-
-    /// <summary>自動で大文字にする固有名詞 (iPhone) で打ったままの小文字 (iphone) を選んだら、次から小文字のままにする。大文字の形を選び直したら忘れる。</summary>
-    private void LearnProperNounCase(IReadOnlyList<ChosenClause> clauses)
-    {
-        if (properNouns is null) return;
-        foreach (var clause in clauses.Where(c => c.Changed))
-        {
-            if (properNouns.AutoCanonical(clause.Reading) is not { } auto) continue;
-            if (clause.Text == clause.Reading) services.History?.Remember(clause.Reading, clause.Text);
-            else if (clause.Text == auto) services.History?.Forget(clause.Reading);
         }
     }
 
@@ -108,8 +95,6 @@ internal sealed partial class CompositionLearning(CompositionServices services, 
     {
         var raw = text.Raw;
         if (raw.Length < 2 || !raw.All(char.IsAsciiLetter)) return;
-        if (text.Mode == DisplayMode.HalfWidthAlphanumeric && text.Case == LetterCase.AsTyped && properNouns?.AutoCanonical(raw) is not null)
-            services.History?.Remember(raw, raw);
         if (services.Languages is not { } memory) return;
         switch (text.Mode)
         {

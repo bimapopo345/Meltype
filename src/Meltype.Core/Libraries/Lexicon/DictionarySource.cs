@@ -20,6 +20,12 @@ internal static class DictionarySource
 
     internal static PackedWordSet EnglishWords => EnglishWordList.Value;
 
+    // 語の辞書の綴りを足す前の english-words.generated.txt だけ。綴りには固有名詞 (github) が入っている
+    private static readonly Lazy<PackedWordSet> CommonEnglishWordList = new(() => PackedWordSet.FromLines(ReadEmbedded("english-words.generated.txt")));
+
+    /// <summary>普通の英単語の一覧 (固有名詞の綴りを足す前)。固有名詞の表記を自動で直さない語 (apple・zoom) に使う。</summary>
+    internal static PackedWordSet CommonEnglishWords => CommonEnglishWordList.Value;
+
     /// <summary>空白区切りの辞書で欄を分ける空白文字 (半角空白・タブ・\r・全角空白)。</summary>
     public static bool IsSpaceSeparator(char c) => c is ' ' or '\t' or '\r' or '　';
 

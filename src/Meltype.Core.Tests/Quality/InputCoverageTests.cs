@@ -21,7 +21,7 @@ public static class InputCoverageTests
     [Fact]
     public static void SpaceAroundEnglish_IsAppliedWhenCommitting()
     {
-        foreach (var (input, expected) in new[] { ("kyouhagoogledekensaku", "きょうは google でけんさく") })
+        foreach (var (input, expected) in new[] { ("kyouhagoogledekensaku", "きょうは Google でけんさく") })
         {
             var detector = CompositionDetector.CreateDefault();
             var session = new TestSession(() => new Settings { SpaceAroundEnglish = true, LiveConversion = false }, detector: detector);
@@ -67,7 +67,7 @@ public static class InputCoverageTests
                 }
                 if (!result.Consumed) output += character;
             }
-            Assert.Equal(phrase == "github" ? "GitHub" : phrase, output);
+            Assert.Equal(phrase switch { "github" => "GitHub", "google" => "Google", _ => phrase }, output);
         }
     }
 }

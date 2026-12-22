@@ -367,7 +367,7 @@ public static class IssueReproTests
     public static void Issue2037_BoundPrefixKeepsParticleSyllable()
     {
         // #2037: 接頭辞の直後や途中の 1 音 (he・ni・ga) を、英字に挟まれた付属語 (Kilo|へ|arts・Om|に|sphere) として読んでいた
-        AssertCommitted(("Omnisphere", "Omnisphere"), ("Kilohearts", "Kilohearts"), ("kilohearts", "kilohearts"), ("KiloheartsEssentials", "KiloheartsEssentials"),
+        AssertCommitted(("Omnisphere", "Omnisphere"), ("Kilohearts", "Kilohearts"), ("kilohearts", "Kilohearts"), ("KiloheartsEssentials", "KiloheartsEssentials"),
             ("Nanodevice", "Nanodevice"), ("Megadrive", "Megadrive"), ("Spectrasonics", "Spectrasonics"), ("Prograschicle", "Prograschicle"),
             ("Kontakt", "Kontakt"), ("Fabfilter", "Fabfilter"),
             // 接頭辞でない語と知らない名前の後ろの付属語は残す
@@ -709,7 +709,7 @@ public static class IssueReproTests
             var k = new Keyboard { FunctionKeysAffectSelectedClause = true };
             k.Type("nihongowogoogleto ");
             k.Press(VirtualKeys.Right);
-            Assert.Equal("にほんごを|google|と", string.Join("|", k.Host.View!.Clauses!), "2 番目の英語の文節を選ぶ");
+            Assert.Equal("にほんごを|Google|と", string.Join("|", k.Host.View!.Clauses!), "2 番目の英語の文節を選ぶ");
             k.Press(vk);
             Assert.True(k.Host.View!.Converting, "変換は続く");
             Assert.Equal($"にほんごを|{expected}|と", string.Join("|", k.Host.View!.Clauses!), "選んだ英語の文節だけが変わる");
@@ -1194,7 +1194,7 @@ public static class IssueReproTests
         // ph を含む英単語は手がかりにしない (php・iphone・phone・graph・alpha の ph)
         foreach (var live in new[] { false, true })
         {
-            foreach (var (typed, expected) in new[] { ("phpsikennsitai ", "php試験したい"), ("iphonesikennsitai ", "iPhone試験したい"), ("phonesikennsi ", "phone試験し") })
+            foreach (var (typed, expected) in new[] { ("phpsikennsitai ", "PHP試験したい"), ("iphonesikennsitai ", "iPhone試験したい"), ("phonesikennsi ", "phone試験し") })
             {
                 var k = new Keyboard(live: live, converter: new ShikenshiConverter());
                 k.Type(typed);

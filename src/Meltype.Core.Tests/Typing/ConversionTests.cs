@@ -75,7 +75,7 @@ public static class ConversionTests
         {
             var k = new Keyboard(live);
             k.Type("tokorodegooglette\n");
-            Assert.Equal("ところでgoogleって", string.Concat(k.Host.Output), $"live={live}");
+            Assert.Equal("ところでGoogleって", string.Concat(k.Host.Output), $"live={live}");
 
             k = new Keyboard(live);
             k.Type("yaayaa,watashidayo\n");
@@ -375,8 +375,8 @@ public static class ConversionTests
         Assert.True(Candidates(false, "hashiwo ")[0] != "箸を", "OFF: 選び直した変換");
         Assert.Equal("tao", Typed(true, "tao"), "ON: 英字に直した語");
         Assert.Equal("たお", Typed(false, "tao"), "OFF: 英字に直した語");
-        Assert.True(Typed(true, "google") != "google", "ON: かなに直した語");
-        Assert.Equal("google", Typed(false, "google"), "OFF: かなに直した語");
+        Assert.True(Typed(true, "google") != "Google", "ON: かなに直した語");
+        Assert.Equal("Google", Typed(false, "google"), "OFF: かなに直した語");
         Assert.True(Predictions(true, "nihongo").Contains("日本語で入力"), "ON: 予測変換の語句");
         Assert.True(!Predictions(false, "nihongo").Contains("日本語で入力"), "OFF: 予測変換の語句");
         Assert.True(Predictions(false, "nihongo").Contains("日本語会話"), "OFF でもユーザー辞書の語は予測する");

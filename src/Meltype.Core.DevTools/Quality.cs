@@ -81,7 +81,7 @@ internal static class Quality
 
         // --- 英語 ---
         new("英語", "hello", "hello"),
-        new("英語", "google", "google"),
+        new("英語", "google", "Google"),
         new("英語", "github", "GitHub"),
         new("英語", "python", "python"),
         new("英語", "javascript", "JavaScript"),
@@ -107,14 +107,14 @@ internal static class Quality
         new("英語", "can you send me the file", "can you send me the file"),
 
         // --- 日本語の中の英単語 ---
-        new("混在", "kyouhagoogledekensaku", "きょうはgoogleでけんさく"),
+        new("混在", "kyouhagoogledekensaku", "きょうはGoogleでけんさく"),
         new("混在", "tanaka@example.com", "tanaka@example.com"),
         new("混在", "yamada.taro@example.co.jp", "yamada.taro@example.co.jp"),
         // 英単語の最後の d / t と は (android|ha の dha = でゃ にしない: issue #1044)
         new("混在", "Androidha", "Androidは"),
         new("混在", "kyouhaAndroidhaii", "きょうはAndroidはいい"),
         new("混在", "Androidwa", "Androidわ"),
-        new("混在", "redditwo", "redditを"),
+        new("混在", "redditwo", "Redditを"),
         new("混在", "Discordha", "Discordは"),
         new("日本語", "dhisuku", "でぃすく"),
         // 英単語 + と + っ で始まる続き (not|to|tte) は、っ の綴りで続く日本語 (則って: issue #1030)
@@ -177,7 +177,7 @@ internal static class Quality
         new("混在", "amazondekaimono", "amazonでかいもの"),
         new("混在", "youtubewomiru", "YouTubeをみる"),
         new("混在", "chatgptnikiku", "ChatGPTにきく"),
-        new("混在", "netflixdemiru", "netflixでみる"),
+        new("混在", "netflixdemiru", "Netflixでみる"),
         new("混在", "discordnisanka", "discordにさんか"),
         new("混在", "linewookuru", "lineをおくる"),
         new("混在", "apinoerror", "apiのerror"),
@@ -208,12 +208,12 @@ internal static class Quality
         new("英語", "happy birthday", "happy birthday"),
         new("英語", "what time is it", "what time is it"),
         new("混在", "reactdekaita", "reactでかいた"),
-        new("混在", "dockergaugokanai", "dockerがうごかない"),
+        new("混在", "dockergaugokanai", "Dockerがうごかない"),
         new("混在", "typescriptnikaeta", "TypeScriptにかえた"),
         new("混在", "excelnofairu", "excelのふぁいる"),
-        new("混在", "spotifydekiku", "spotifyできく"),
-        new("混在", "microsoftnokaisha", "microsoftのかいしゃ"),
-        new("混在", "kyouhaclaudetohanashita", "きょうはclaudeとはなした"),
+        new("混在", "spotifydekiku", "Spotifyできく"),
+        new("混在", "microsoftnokaisha", "Microsoftのかいしゃ"),
+        new("混在", "kyouhaclaudetohanashita", "きょうはClaudeとはなした"),
         new("混在", "pythonnobug", "pythonのbug"),
         new("混在", "GitHub no repo", "GitHub のrepo"),
         new("混在", "Google to Apple", "Google とApple"),
@@ -256,13 +256,13 @@ internal static class Quality
         new("混在", "pedia", "pedia"),
         new("混在", "protopedia", "protopedia"),
         new("混在", "conservapedia", "conservapedia"),
-        new("混在", "wikipedia", "wikipedia"),
+        new("混在", "wikipedia", "Wikipedia"),
         new("混在", "wikipedias", "wikipedias"),
         new("混在", "protopedias", "protopedias"),
         new("混在", "Protopedia", "Protopedia"),
         new("混在", "Protopedias", "Protopedias"),
         new("混在", "worldpedia", "worldpedia"),
-        new("英語", "yahoo", "yahoo"),
+        new("英語", "yahoo", "Yahoo"),
 
         // --- 英語の後の短い語 (助詞と同じ形) ---
         new("短い語", "no", "の", Before: "GitHub"),
@@ -490,7 +490,7 @@ Dictionary<string, (int Pass, int Total)> ByCategory, List<string> Failures, Lis
         foreach (var (category, c) in TypingResults(Detection.CompositionDetector.CreateDefault())) Add(category, c);
 
         // かな入力 (JIS)
-        foreach (var (keys, expected) in new[] { ("byiaf", "こんにちは"), ("google", "google"), ("t@u", "がな"), ("github", "GitHub") })
+        foreach (var (keys, expected) in new[] { ("byiaf", "こんにちは"), ("google", "Google"), ("t@u", "がな"), ("github", "GitHub") })
         {
             var k = new TypingHarness.Keyboard { Kana = true };
             k.TypeKanaKeys(keys);

@@ -28,9 +28,9 @@ public static class SegmentationTests
         k.Type("goog");
         Assert.Equal("goog", k.Showing, "固有名詞 (Google) の先頭と分かった時点で英字");
         k.Type("le");
-        Assert.Equal("google", k.Showing, "英単語と分かった時点で英字に切り替わる (ごおｇぇ にならない)");
+        Assert.Equal("Google", k.Showing, "英単語と分かった時点で英字に切り替わる (ごおｇぇ にならない)");
         k.Type("\n");
-        Assert.Equal("google", k.Host.Output.Single());
+        Assert.Equal("Google", k.Host.Output.Single());
     }
     [Fact]
     public static void OnlyTheEnglishWordBecomesEnglish()
@@ -38,10 +38,10 @@ public static class SegmentationTests
         // 前に日本語があっても、英単語の部分だけが英字になる。
         var cases = new Dictionary<string, string>
         {
-            ["kyouhagoogle"] = "きょうはgoogle",
+            ["kyouhagoogle"] = "きょうはGoogle",
             ["kyouhanikonha"] = "きょうはにこんは",
-            ["googlede"] = "googleで",
-            ["kyouhagoogledekensaku"] = "きょうはgoogleでけんさく",
+            ["googlede"] = "Googleで",
+            ["kyouhagoogledekensaku"] = "きょうはGoogleでけんさく",
             ["githubnipush"] = "GitHubにpush",
             ["repo"] = "repo",
             ["who"] = "who",
@@ -87,7 +87,7 @@ public static class SegmentationTests
         // 2 文字の英単語 (so・ma・in・an) の後ろは日本語のまま
         foreach (var (typed, expected) in new[]
         {
-            ("javanoko", "javaのこ"), ("javadekaku", "javaでかく"), ("pythonnokoto", "pythonのこと"),
+            ("javanoko", "Javaのこ"), ("javadekaku", "Javaでかく"), ("pythonnokoto", "pythonのこと"),
             ("sodesuka", "そですか"), ("manonaka", "まのなか"), ("inochi", "いのち"), ("anone", "あのね"),
         })
         {
@@ -98,9 +98,9 @@ public static class SegmentationTests
         // 打っている途中に javaの から じゃゔぁのこ に変わらない
         var typing = new Keyboard();
         typing.Type("javano");
-        Assert.Equal("javaの", typing.Showing);
+        Assert.Equal("Javaの", typing.Showing);
         typing.Type("ko");
-        Assert.Equal("javaのこ", typing.Showing);
+        Assert.Equal("Javaのこ", typing.Showing);
     }
     [Fact]
     public static void HyphenatedEnglishWords_StayEnglish()
@@ -176,7 +176,8 @@ public static class SegmentationTests
         {
             var k = new Keyboard();
             k.Type(word + "\n");
-            Assert.Equal(word, k.Host.Document);
+            // 大文字小文字は固有名詞の表記の規則 (RewriteTests) で決まる。ここは英字のまま確定するかを確かめる
+            Assert.True(string.Equals(word, k.Host.Document, StringComparison.OrdinalIgnoreCase), $"{word} → {k.Host.Document}");
         }
 
         // #1607・#1557・#1556・#1487・#1625・#1389: 英字のまま打つ語
@@ -214,12 +215,12 @@ public static class SegmentationTests
 
         k = new Keyboard();
         k.Type("kaggle\n");
-        Assert.Equal("kaggle", k.Host.Document);
+        Assert.Equal("Kaggle", k.Host.Document);
 
         // 逆向き: 語の後ろに続く日本語は日本語のまま
         k = new Keyboard();
         k.Type("kaggleno\n");
-        Assert.Equal("kaggleの", k.Host.Document);
+        Assert.Equal("Kaggleの", k.Host.Document);
 
         // #1390: stat の後ろに続く日本語は日本語のまま
         foreach (var word in new[] { "stat", "stats" })
@@ -276,7 +277,7 @@ public static class SegmentationTests
     public static void DehaRemainsACompleteParticleAfterAnEnglishWord()
     {
         AssertCommitted(("dokkanoverdeha", "どっかのverでは"), ("watashideha", "わたしでは"),
-            ("verdekara", "verdeから"), ("googledeha", "googleでは"));
+            ("verdekara", "Verdeから"), ("googledeha", "Googleでは"));
     }
     [Fact]
     public static void ShortProperNoun_AfterJapanese_IsJapanese()
@@ -287,7 +288,7 @@ public static class SegmentationTests
         Assert.Equal("あるていどは", k.Host.Document);
         k = new Keyboard();
         k.Type("doha\n");
-        Assert.Equal("doha", k.Host.Document, "単独なら固有名詞のまま");
+        Assert.Equal("Doha", k.Host.Document, "単独なら固有名詞のまま");
     }
     [Fact]
     public static void Ambiguous_UsesBothSides()
@@ -568,7 +569,7 @@ public static class SegmentationTests
         // 英単語 + する の活用の打ちかけの子音が 2 回出ていた (googleしまss)。Space で変換する読みも同じ
         foreach (var (typed, expected, converted) in new[]
         {
-            ("googleshimasen", "googleしません", "googleしません"),
+            ("googleshimasen", "Googleしません", "Googleしません"),
         })
         {
             var k = new Keyboard();

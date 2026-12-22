@@ -175,7 +175,7 @@ public static class SessionFacadeTests
     {
         foreach (var (input, expected) in new[] {
             ("wsldeshell", "wslでshell"),
-            ("kyouhagoogledekensaku", "今日はgoogleで検索"),
+            ("kyouhagoogledekensaku", "今日はGoogleで検索"),
             ("seeyouagain", "seeyouagain"),
             ("I want to go to the park", "I want to go to the park"),
             ("Zorgblax", "Zorgblax"),
@@ -183,8 +183,8 @@ public static class SessionFacadeTests
             ("https://example.com", "https://example.com"),
             ("alice@example.com", "alice@example.com"),
             ("getUserName", "getUserName"),
-            ("google  shell", "google  shell"),
-            ("google\u3000shell", "google\u3000shell"),
+            ("google  shell", "Google  shell"),
+            ("google\u3000shell", "Google\u3000shell"),
             ("get_user_name", "get_user_name") })
         {
             var session = new TestSession(() => new Settings { LiveConversion = true }, detector: CompositionDetector.CreateDefault());
@@ -268,7 +268,7 @@ public static class SessionFacadeTests
     {
         var session = Create();
         var results = Type(session, "google ");
-        Assert.Equal("google ", results[^1].Commits.Single().Text);
+        Assert.Equal("Google ", results[^1].Commits.Single().Text);
     }
 
     [Fact]
@@ -862,7 +862,7 @@ public static class SessionFacadeTests
         var session = Create();
         Type(session, "kyouhagoogledekensaku ");
         var result = Type(session, "\n")[0];
-        Assert.Equal("今日はgoogleで検索", result.Commits.Single().Text);
+        Assert.Equal("今日はGoogleで検索", result.Commits.Single().Text);
     }
 
     [Fact]

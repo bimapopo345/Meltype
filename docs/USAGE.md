@@ -217,7 +217,7 @@ macOS と Linux では、登録した CapsLock で切り替えると CapsLock �
 
 **数字・記号を含む固有名詞**: `n8nを使う`・`.NETのバージョン` は、入力モードを切り替えずに `n8nwotukau`・`.NETnoba-jonn` と打てます。組み込みにない名前はデータフォルダーの `dictionaries/propernouns.txt` に1語ずつ書き、再起動すると判定に使われます。
 
-**固有名詞の表記**: 小文字で打った固有名詞のうち、語の途中に大文字がある語 (`github`・`iphone`) は、正しい表記 (GitHub・iPhone) にします。<kbd>Space</kbd> の候補か <kbd>F10</kbd> で打ったままにもできます。小文字のまま書きたい語は `propernouns.txt` に小文字で書きます。
+**固有名詞の表記**: 小文字で打った固有名詞 (`google`・`github`) は、正しい表記 (Google・GitHub) にします。普通の英単語と同じ綴り (`apple`・`zoom`) と、半角の英数字につながる語 (`github.com`・`src/github`・`github-actions`) は打ったままです。<kbd>Space</kbd> の候補か <kbd>F10</kbd> で打ったままにもできます。小文字のまま書きたい語は `propernouns.txt` に小文字で書きます。
 
 学習の一覧には、打った英字や変換の候補を選び直した履歴が出ます。
 

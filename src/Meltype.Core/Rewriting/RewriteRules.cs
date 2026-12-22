@@ -12,16 +12,19 @@ internal enum RewriteClauseKind { Japanese, English, Protected }
 /// 打っている間・Enter・defocus・Space の経路はどれも区間の書き換え (<c>TextComposer.Rewritten</c>) から始まるので、経路が分かれる前の 1 か所で既定の形を作る
 /// (Notation の見せ方の規則は、Space で変換した文字と F10 の文字を通らない)。
 /// 選択 (候補・F10) は後から上書きする。変換エンジンには打った文字を渡す (<c>TextComposer.SegmentClauses</c>・<c>EngineClauses.BuildClauses</c>)。
-/// 固有名詞の規則が前後の語とのつながり (github.com) を見るのも、区間の打った英字。
+/// 固有名詞の規則が前後の語とのつながり (github.com) を見るのも、区間の打った文字。
 /// <see cref="RewriteRules.Converted"/> は変換エンジンが返した文節で、Text は変換した文字、Reading はかなの読み。
 /// </summary>
 internal readonly record struct RewriteClause(RewriteClauseKind Kind, string Text, string Reading = "");
 
 /// <summary>
 /// <see cref="RewriteRules.Typed"/> の規則に渡す文脈。Canonical は小文字の語を固有名詞の一覧の表記にする (一覧に無ければ null)。
-/// Quoted は、文節の並びの中で語より前に打った文字を受け取り、その後ろ (語の位置) が引用符・コードの中か。確定済みの文字を読むので、使う規則だけが呼ぶ。
+/// Common は、小文字の綴りが普通の英単語 (固有名詞を足す前の英単語の辞書にある語: apple・zoom) か。
+/// Quoted は、文節の並びの中で語より前に打った文字を受け取り、その後ろ (語の位置) が引用符・コードの中か。
+/// Preceding・Following は、入力欄のキャレットの前・後ろの確定済みの文字。Quoted・Preceding・Following は確定済みの文字を読むので、使う規則だけが呼ぶ。
 /// </summary>
-internal sealed record TypedContext(Func<string, string?> Canonical, Func<string, bool>? Quoted = null);
+internal sealed record TypedContext(Func<string, string?> Canonical, Func<string, bool> Common, Func<string, bool>? Quoted = null,
+    Func<string?>? Preceding = null, Func<string?>? Following = null);
 
 /// <summary><see cref="RewriteRules.Converted"/> の規則に渡す文脈。Before は文節の並びより前に確定した文字、Keigo は敬語に書き換えるか (設定「敬語モード」)。</summary>
 internal sealed record ConvertedContext(string Before, bool Keigo);

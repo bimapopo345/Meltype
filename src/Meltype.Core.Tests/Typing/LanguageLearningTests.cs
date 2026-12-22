@@ -448,7 +448,7 @@ public static class LanguageLearningTests
         // テスターの報告 (2026-10-03): これあれか、開きの記号の全角、Ah!、swingin'、a / u / r
         foreach (var (typed, expected) in new[]
         {
-            ("koreareka", "これあれか"), ("koreade", "koreaで"),
+            ("koreareka", "これあれか"), ("koreade", "Koreaで"),
             ("\"uchiagebanashihaGo Through!\"", "\"うちあげばなしはGo Through!\""), ("(Ooh Let's Think wow...) ", "(Ooh Let's Think wow...) "),
             ("(chuui)", "(ちゅうい)"), ("\"kyouhaGo!\"tteitta", "\"きょうはGo!\"っていった"),
             ("1. Ah! Ah!", "1. Ah! Ah!"), ("ahoka", "あほか"),
@@ -476,7 +476,7 @@ public static class LanguageLearningTests
             // 笑いの w (文末の w が消えていた、ww が っw になっていた)。英単語の最後の w はそのまま
             ("kiyagattaw", "きやがったw"), ("daneww", "だねww"), ("toottawwwww", "とおったwwwww"), ("wwww", "wwww"), ("kitaww!", "きたww！"), ("new", "new"), ("aww", "aww"),
             // 読めない略語の最後の c + は・や (vrc|ya が vr|ちゃ になっていた)。読める語 (まち) と大文字の略語の後ろ (EDちゃう) は分けない
-            ("vrcyaranai", "vrcやらない"), ("vchairu", "vcはいる"), ("pcha", "pcは"), ("machi", "まち"), ("ochaire", "おちゃいれ"), ("EDchau", "EDちゃう"),
+            ("vrcyaranai", "VRCやらない"), ("vchairu", "vcはいる"), ("pcha", "pcは"), ("machi", "まち"), ("ochaire", "おちゃいれ"), ("EDchau", "EDちゃう"),
             ("everyonenohatsugen", "everyoneのはつげん"),
             // 英語の歌詞: 行の始めの I'll の後ろ (I'll ご になっていた)、riverside, (river しで、 になっていた)
             ("I'll go to see you again tomorrow", "I'll go to see you again tomorrow"), ("by the riverside, I'm sitting", "by the riverside, I'm sitting"),

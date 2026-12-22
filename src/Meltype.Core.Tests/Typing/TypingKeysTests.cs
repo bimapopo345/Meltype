@@ -285,11 +285,11 @@ public static class TypingKeysTests
     {
         var k = new Keyboard(live: true);
         k.Type("kyouhagoogle ");
-        Assert.Equal("今日はgoogle ", k.Host.Output.Single(), "英単語で終わっていれば、変換ではなく確定して空白");
+        Assert.Equal("今日はGoogle ", k.Host.Output.Single(), "英単語で終わっていれば、変換ではなく確定して空白");
         // 報告: ライブ変換を OFF にしても漢字になる。OFF なら見えているかなのまま確定する。
         k = new Keyboard();
         k.Type("kyouhagoogle ");
-        Assert.Equal("きょうはgoogle ", k.Host.Output.Single(), "ライブ変換 OFF なら かなのまま");
+        Assert.Equal("きょうはGoogle ", k.Host.Output.Single(), "ライブ変換 OFF なら かなのまま");
     }
     [Fact]
     public static void Backspace_DeletesOneKanaAtATime()
@@ -552,7 +552,7 @@ public static class TypingKeysTests
         // ターミナルの AI の入力行で、google を Space で確定した (google + 空白) 後の /help も名前として通す。
         var k = new Keyboard { Code = true };
         k.Type("> google /help");
-        Assert.Equal("google ", string.Concat(k.Host.Output));
+        Assert.Equal("Google ", string.Concat(k.Host.Output));
         Assert.True(!k.Captured, "/help は変換ボックスに入れない");
         // Enter (送信・改行) の後の行の先頭も。
         k.Press(VirtualKeys.Return);

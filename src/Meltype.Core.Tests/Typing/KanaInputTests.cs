@@ -37,9 +37,9 @@ public static class KanaInputTests
     {
         var k = Kana();
         k.TypeKanaKeys("google");
-        Assert.Equal("google", k.Showing, "打ったキーが英単語で、かなとしては日本語にならない");
+        Assert.Equal("Google", k.Showing, "打ったキーが英単語で、かなとしては日本語にならない");
         k.Type("\n");
-        Assert.Equal("google", k.Host.Document);
+        Assert.Equal("Google", k.Host.Document);
 
         var japanese = Kana();
         japanese.TypeKanaKeys("byiaf");
@@ -88,7 +88,7 @@ public static class KanaInputTests
         k.Type("\n");
         k.TypeKanaKeys("byiaf");
         k.Type("\n");
-        Assert.Equal("google こんにちは", k.Host.Document);
+        Assert.Equal("Google こんにちは", k.Host.Document);
     }
 
     [Fact]
@@ -110,13 +110,13 @@ public static class KanaInputTests
         k.TypeKanaKeys("google");
         k.TypeKeys(KanaQualityTests.KeysFor("でけんさく"));
         k.Type("\n");
-        Assert.Equal("きょうはgoogleでけんさく", k.Host.Document);
+        Assert.Equal("きょうはGoogleでけんさく", k.Host.Document);
 
         var after = Kana();
         after.Host.PrecedingText = "今日は";
         after.TypeKanaKeys("google");
         after.Type("\n");
-        Assert.Equal("google", after.Host.Document, "確定済みの日本語の後ろ");
+        Assert.Equal("Google", after.Host.Document, "確定済みの日本語の後ろ");
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public static class KanaInputTests
         var manual = Kana(manual: true);
         manual.TypeKanaKeys("google");
         Assert.Equal("きららきりい", manual.Showing, "手動: 自動では英字にしない");
-        Assert.True(manual.Host.View!.Hint.Contains("Tab → google"), manual.Host.View.Hint);
+        Assert.True(manual.Host.View!.Hint.Contains("Tab → Google"), manual.Host.View.Hint);
 
         var shift = Kana(manual: true);
         shift.TypeKanaKeys("Google");

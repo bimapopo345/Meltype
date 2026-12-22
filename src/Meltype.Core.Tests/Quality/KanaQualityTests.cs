@@ -84,7 +84,8 @@ public static class KanaQualityTests
                     k.TypeKanaKeys(w);
                     k.TypeKeys(KeysFor(t));
                     k.Type("\n");
-                    if (k.Host.Document == h + w + t) okMixed++; else mixed.Add($"{h}+{w}+{t} → {k.Host.Document}");
+                    // 英字にしたかを確かめる。大文字小文字は固有名詞の表記の規則 (RewriteTests) で決まる
+                    if (string.Equals(k.Host.Document, h + w + t, StringComparison.OrdinalIgnoreCase)) okMixed++; else mixed.Add($"{h}+{w}+{t} → {k.Host.Document}");
                 }
         var total = japanese.Count(sentence => !sentence.Contains('ゔ'));
         Console.WriteLine($"  かな入力: 日本語 {total - fails.Count}/{total}、混在 {okMixed}/{totalMixed}");

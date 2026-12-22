@@ -17,11 +17,12 @@ public static class KanaLayoutTests
     public static void KanaLayout_DisplaysKeysAndRecognizesEnglishFromNicola()
     {
         var nicola = new Keyboard(typedKeys: Meltype.Config.TypedKeysStyle.Keys) { Kana = true, KanaLayout = KanaLayout.Nicola };
-        nicola.Type("google");
+        // 固有名詞の一覧に無い英単語 (一覧にある語は表記を直すので、表示がキーの列と違う)
+        nicola.Type("keyboard");
         Assert.True(nicola.Host.View!.Typed is null, "表示と同じキーの列は重ねて出さない");
-        Assert.Equal("google", nicola.Showing);
+        Assert.Equal("keyboard", nicola.Showing);
         nicola.Type("\n");
-        Assert.Equal("google", nicola.Host.Document);
+        Assert.Equal("keyboard", nicola.Host.Document);
 
         var tsuki = new Keyboard(typedKeys: Meltype.Config.TypedKeysStyle.Keys) { Kana = true, KanaLayout = KanaLayout.Tsuki };
         tsuki.TypeKanaKeys("dj");

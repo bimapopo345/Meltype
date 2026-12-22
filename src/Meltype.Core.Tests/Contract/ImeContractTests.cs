@@ -1198,7 +1198,7 @@ public static class ImeContractTests
         var committed = Tap(front, index);
         Assert.Equal("日本語を描く", front.Document, front.Trace);
         Assert.True(!View(committed).GetProperty("converting").GetBoolean(), front.Trace);
-        Assert.Equal("google", View(committed).GetProperty("text").GetString(), front.Trace);
+        Assert.Equal("Google", View(committed).GetProperty("text").GetString(), front.Trace);
         Assert.True(!Candidates(committed).Contains("描く"), front.Trace);
     }
 
@@ -1227,7 +1227,7 @@ public static class ImeContractTests
 
         // 英語を挟んだ最後の区間の変換結果はまだ無い。前の日本語区間の答えは残っている。
         var pending = front.Type("naruhodo")[^1];
-        Assert.Equal("日本語を書くgoogleなるほど", View(pending).GetProperty("text").GetString(), front.Trace);
+        Assert.Equal("日本語を書くGoogleなるほど", View(pending).GetProperty("text").GetString(), front.Trace);
         Assert.True(!Candidates(pending).Contains("描く"), front.Trace);
     }
 

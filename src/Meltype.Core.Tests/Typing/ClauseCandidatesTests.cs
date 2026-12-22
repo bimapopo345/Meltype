@@ -200,7 +200,7 @@ public static class ClauseCandidatesTests
         {
             var keyboard = new Keyboard();
             keyboard.Type(word + " ");
-            Assert.Equal(word + " ", keyboard.Host.Document, word);
+            Assert.Equal((word == "unix" ? "Unix" : word) + " ", keyboard.Host.Document, word);
         }
     }
     [Fact]

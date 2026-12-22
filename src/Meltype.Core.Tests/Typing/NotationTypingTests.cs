@@ -530,7 +530,7 @@ public static class NotationTypingTests
     {
         var cases = new Dictionary<string, string>
         {
-            ["amazon"] = "amazon", ["adobe"] = "adobe", ["netflix"] = "netflix", ["spotify"] = "spotify",
+            ["amazon"] = "amazon", ["adobe"] = "adobe", ["netflix"] = "Netflix", ["spotify"] = "Spotify",
             ["kyouhaamazondekaimono"] = "きょうはamazonでかいもの",
             ["nihongonobenkyou"] = "にほんごのべんきょう", // 短い名前 (Ben) は文の途中で英語にしない
             ["suzuki"] = "すずき", // 日本語で書くことが多い名前は固有名詞辞書に入れていない
@@ -541,16 +541,6 @@ public static class NotationTypingTests
             k.Type(typed);
             Assert.Equal(expected, k.Showing, $"「{typed}」");
         }
-    }
-    [Fact]
-    public static void ProperNouns_OfferCanonicalCasing()
-    {
-        var k = new Keyboard();
-        k.Type("googlede");
-        k.Press(VirtualKeys.Left); // 最後の文節 (で)
-        k.Press(VirtualKeys.Left); // google
-        k.Type(" ");
-        Assert.Equal("Google", k.Host.View!.Clauses![0], "候補に正しい大文字小文字の形がある");
     }
     [Fact]
     public static void ProperNouns_StayLowercaseInQuotesInAnyField()
@@ -584,7 +574,7 @@ public static class NotationTypingTests
     }
 
     [Fact]
-    public static void ProperNouns_AutoCapitalizeMixedInternalUpper()
+    public static void ProperNouns_AreRecasedFromTheList()
     {
         var cases = new Dictionary<string, string>
         {
@@ -609,9 +599,11 @@ public static class NotationTypingTests
             ["newyork"] = "newyork",
             ["cocacola"] = "cocacola",
             ["mcdonalds"] = "mcdonalds",
-            ["google"] = "google",   // 先頭だけ大文字の固有名詞は自動で変えない
-            ["python"] = "python",   // コマンド・言語名 (先頭だけ大文字) もそのまま
-            ["line"] = "line",       // 全大文字の略語も自動で変えない
+            ["google"] = "Google",
+            ["googlede"] = "Googleで",
+            ["python"] = "python",   // 普通の英単語の辞書にある綴りは自動で変えない
+            ["line"] = "line",
+            ["typescriptdekaku"] = "TypeScriptでかく", // 普通の英単語の綴りでも、表記が語の途中に大文字を含む語は直す
             ["IPHONE"] = "IPHONE",   // ユーザーが自分で大文字を打ったときはそのまま
             ["Iphone"] = "Iphone",
         };
@@ -667,9 +659,26 @@ public static class NotationTypingTests
         using var userDir = new TempDirectory();
         userDir.Write("propernouns.txt", "github MyApp");
         var nouns = ProperNouns.Load(userDir.Path);
-        var context = new TypedContext(word => nouns.Canonical(word));
+        var context = new TypedContext(word => nouns.Canonical(word), _ => false);
         Assert.Equal("github", RewriteRules.Word("github", context).Text, "ユーザーの propernouns.txt で小文字に上書きできる");
         Assert.Equal("MyApp", RewriteRules.Word("myapp", context).Text, "ユーザーの propernouns.txt で追加した語も直す");
+    }
+
+    [Theory]
+    // 代表例だけ。判定の表は RewriteTests
+    [InlineData("", "githubno", "GitHubの")]
+    [InlineData("", "github.", "GitHub。")]
+    [InlineData("", "(github)", "(GitHub)")]
+    [InlineData("I use ", "github.", "GitHub.")]
+    [InlineData("", "github.com", "github.com")]
+    [InlineData("", "github-actions", "github-actions")]
+    [InlineData("src/", "github", "github")] // キャレットの前の確定済みの文字も隣として見る
+    public static void ProperNouns_AreRecasedOnlyWhenNotConnected(string preceding, string typed, string expected)
+    {
+        var k = new Keyboard();
+        k.Host.PrecedingText = preceding;
+        k.Type(typed);
+        Assert.Equal(expected, k.Showing);
     }
 
     [Fact]
@@ -682,6 +691,7 @@ public static class NotationTypingTests
         Assert.Equal("github", k.Showing);
         k.Type("\n");
         Assert.Equal("github", k.Host.Document);
+        k.Host.PrecedingText = "github ";
         k.Type("github");
         Assert.Equal("GitHub", k.Showing);
 
@@ -822,7 +832,7 @@ public static class NotationTypingTests
             // 後ろが日本語・文末・語の途中は全角のまま
             ["!chuui\n"] = "！ちゅうい",
             ["sugoi!\n"] = "すごい！",
-            ["yatta! google\n"] = "やった！google",
+            ["yatta! google\n"] = "やった！Google",
             ["nanto!google\n"] = "なんと！google",
         })
         {

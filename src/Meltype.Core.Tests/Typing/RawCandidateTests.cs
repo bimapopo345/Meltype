@@ -26,7 +26,7 @@ public static class RawCandidateTests
     [Fact]
     public static void EnglishWordEndingInN_BeforeParticle()
     {
-        foreach (var (typed, expected) in new[] { ("pythonnobug", "pythonのbug"), ("kotlinnihenkou", "kotlinにへんこう"), ("kannji", "かんじ"), ("konnnichiha", "こんにちは") })
+        foreach (var (typed, expected) in new[] { ("pythonnobug", "pythonのbug"), ("kotlinnihenkou", "Kotlinにへんこう"), ("kannji", "かんじ"), ("konnnichiha", "こんにちは") })
         {
             var k = new TypingHarness.Keyboard();
             k.Type(typed);

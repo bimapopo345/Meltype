@@ -8,3 +8,6 @@
 鯖主	CLASS NOUN	READING さばぬし
 # Zenzai が 決しておく にする (Mozc だけなら 消しておく)
 消しておく	CLASS VERB_GODAN_K	READING けしておく
+# Issue #3199: Zenzai が 下車前と向こう にする (Mozc だけなら、dictionaries/words/domain-railways-terms.txt の語で 下車前途無効)。
+# 前途無効 だけなら Zenzai も正しい
+下車前途無効	CLASS NOUN	READING げしゃぜんとむこう

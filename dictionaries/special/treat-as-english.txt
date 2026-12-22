@@ -221,3 +221,5 @@ xelatex etex initex texinfo
 daw vst vsti lfo adsr ott sidechain
 # 辞書追加リクエストのメモの語 (abseil が abせil、mingw が みんgw になっていた)
 abseil abseil-cpp gguf
+# Issue #3020: redstone が reds|と|ね に割れていた (Minecraft の用語)
+redstone

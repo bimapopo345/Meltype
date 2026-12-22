@@ -1,0 +1,6 @@
+# ゲームの用語が英単語の途中で切られない。redstone が reds|と|ね に割れていた (#3020)
+redstone	redstone
+redstonewo	redstoneを
+Redstone	Redstone
+# 似た綴りの日本語は今までどおり
+reddo	れっど

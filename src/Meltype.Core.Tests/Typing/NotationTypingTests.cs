@@ -1071,6 +1071,18 @@ public static class NotationTypingTests
         Assert.Equal("・", k.Showing);
         k.Type("kyou");
         Assert.Equal("・きょう", k.Showing);
+        // 続けて / を打ったら、打ち始めの / も / に戻す (#1917)。// はコメントや Markdown の記号として打つので ・/ にしない。
+        k = new Keyboard();
+        k.Type("/");
+        Assert.Equal("・", k.Showing);
+        k.Type("/");
+        Assert.Equal("//", k.Showing);
+        k.Type("x");
+        Assert.Equal("//x", k.Showing);
+        // 原文は / のままなので、3 つ目は今までどおり三点リーダー。
+        k = new Keyboard();
+        k.Type("///");
+        Assert.Equal("…", k.Showing);
         // Space で / にしてから名前を打つと、/ を確定して、名前は半角のままアプリへ渡す。名前の後の空白で日本語に戻る。
         k = new Keyboard();
         k.Type("/ ");

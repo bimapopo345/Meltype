@@ -164,6 +164,14 @@ internal static class KeyReader
             state.Units.Add(new CompositionUnit("・", "/"));
             return;
         }
+        // 続けて / を打ったら、打ち始めの / も / に戻す (issue #1917)。// はコメントや Markdown の記号として打つので、・/ にしない。
+        // 原文 (Raw) は / のままなので、/// の三点リーダーは今までどおり。
+        if (c == '/' && state.Pending.Length == 0 && state.Units is [{ Kana: "・", Raw: "/" }])
+        {
+            state.Units[0] = new CompositionUnit("/", "/");
+            state.Units.Add(new CompositionUnit("/", "/"));
+            return;
+        }
         // 記号は打った半角のまま読みにし、日本語の中の形は表示・確定するときに決める (NotationRules.Show)。- は JoinHyphens、, . は TypedMarks が決める。
         state.Units.Add(new CompositionUnit(c == '-' ? HyphenKana(state, env, state.Units.Count, joins: false) : c.ToString(), c.ToString()));
     }

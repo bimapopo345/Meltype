@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
+using System.Collections.Frozen;
+
 namespace Meltype.Detection;
 
 /// <summary>
@@ -10,9 +12,21 @@ namespace Meltype.Detection;
 /// </summary>
 internal sealed class EnglishDetector
 {
+    /// <summary>知っている英単語と固有名詞の小文字。</summary>
     internal WordList Words { get; }
 
-    public EnglishDetector(IEnumerable<string> words) => Words = new(words);
+    /// <summary>知っている英単語 (DictionarySource.LoadEnglish) だけ。固有名詞の小文字は入れない。</summary>
+    private readonly FrozenSet<string>.AlternateLookup<ReadOnlySpan<char>> _known;
+
+    public EnglishDetector(IEnumerable<string> known, IEnumerable<string> properLowercase)
+    {
+        var knownSet = known.ToFrozenSet(StringComparer.Ordinal);
+        _known = knownSet.GetAlternateLookup<ReadOnlySpan<char>>();
+        Words = new(knownSet.Concat(properLowercase));
+    }
+
+    /// <summary>知っている英単語 (DictionarySource.LoadEnglish) か。固有名詞の小文字だけの語 (wakatte) は false。</summary>
+    internal bool IsKnownWord(ReadOnlySpan<char> lower) => _known.Contains(lower);
 
     public bool IsPrefix(ReadOnlySpan<char> letters) => letters.Length >= 2 && Words.HasPrefix(letters);
 

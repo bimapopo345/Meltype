@@ -181,12 +181,13 @@ internal sealed class WordJudge
     /// <summary>
     /// 小文字で打った、treat-as-japanese.txt の語と同じ綴りの固有名詞か (wakatte は わかって、Wakatte.TV は固有名詞)。
     /// 英単語の辞書には固有名詞の小文字も入っているので、固有名詞で見分ける。
+    /// 固有名詞でもある知っている英単語 (node は Node でもあり、英単語の node でもある) は除く。英単語としても読めないと、英語の後ろでも ので にしかならない (#3390)。
     /// </summary>
     internal bool IsLowercaseJapaneseProperNoun(LanguageMemory? learning, ReadOnlySpan<char> span)
     {
         for (var i = 0; i < span.Length; i++)
             if (!char.IsAsciiLetterLower(span[i])) return false;
-        return learning?.Get(span) is null && ProperNouns.Contains(span) &&
+        return learning?.Get(span) is null && ProperNouns.Contains(span) && !_english.IsKnownWord(span) &&
             _kana.IsJapaneseWord(Romaji.ConvertLenient(span.ToString(), final: true));
     }
 

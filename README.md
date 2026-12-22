@@ -33,6 +33,8 @@
   &nbsp;·&nbsp;
   <a href="docs/USAGE.md">使い方</a>
   &nbsp;·&nbsp;
+  <a href="docs/FAQ.md">よくある質問</a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/meltype/Meltype/issues/new/choose">不具合の報告・提案</a>
   &nbsp;·&nbsp;
   <a href="https://discord.gg/y44wBbBgHt">Discord</a>

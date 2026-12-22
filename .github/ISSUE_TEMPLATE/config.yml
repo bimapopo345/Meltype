@@ -6,3 +6,6 @@ contact_links:
   - name: 非公開で利用したい (GPL の条件で使えない) 場合
     url: https://github.com/meltype/Meltype#ライセンス
     about: メールでご相談ください (連絡先は README の「ライセンス」に書いてあります)
+  - name: よくある質問 (報告の前に)
+    url: https://github.com/meltype/Meltype/blob/main/docs/FAQ.md
+    about: キーのショートカットが効かない・変換されない・入力できないなど、設定や切り替えで解決できることがあります。

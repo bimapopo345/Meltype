@@ -13,6 +13,7 @@
 | Linux: GUI のない端末・pty | [TTY](TTY.md) |
 | Android: QWERTY ソフトウェアキーボード | [Android](ANDROID.md) |
 | 通信・保存するデータ・脆弱性の報告 | [セキュリティ](../SECURITY.md) |
+| 困ったときの答え (ショートカットが効かない・変換されない など) | [よくある質問](FAQ.md) |
 
 Android はプレビュー版です。Android の APK は、デスクトップ版とは別の `android-v<版>` のプレリリースで配布します。
 

@@ -1089,5 +1089,13 @@ public static class NotationTypingTests
         k = new Keyboard { Code = true };
         k.Type("/help");
         Assert.True(!k.Captured && k.InSigilWord, "コードの /help はアプリへ");
+        // 打ち始めの / の後で / を続けて打った (//) ときは、コメントや Markdown の記号として打つので ・ にしない (issue #1917)。
+        // 3 つ目からは三点リーダー (…)。
+        k = new Keyboard();
+        k.Type("//");
+        Assert.Equal("//", k.Showing);
+        k = new Keyboard();
+        k.Type("///");
+        Assert.Equal("…", k.Showing);
     }
 }

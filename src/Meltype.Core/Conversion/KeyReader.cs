@@ -158,6 +158,12 @@ internal static class KeyReader
         }
         // 記号・数字の前で、途中の n は ん に、読めない子音は英字のまま確定させる。
         Normalize(state, env, final: true);
+        // 打ち始めの / を ・ にした後で / を続けて打った (//) ときは、コメントや Markdown の記号として打つので、
+        // 最初の / も打ったままの / に戻す (・/ にしない。issue #1917)。3 つ目からは三点リーダー (…) にする。
+        if (c == '/' && state.Pending.Length == 0 && state.Units is [{ Kana: "・", Raw: "/" }])
+        {
+            state.Units[0] = new CompositionUnit("/", "/");
+        }
         // 文章の入力欄で打ち始めに打った / は ・ (Microsoft IME と同じ)。Space で / にできる。
         if (c == '/' && state.Units.Count == 0 && state.SlashAtStart)
         {

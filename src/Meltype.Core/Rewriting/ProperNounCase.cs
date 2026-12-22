@@ -49,16 +49,18 @@ internal static class ProperNounCase
     }
 
     /// <summary>
-    /// 語の片側の文字 outward (近い順) が、語を区切るか。隣の文字 c が無い・空白・ASCII 以外・日本語の文節の英字なら区切る。
-    /// c が ASCII の記号なら、その先の文字が ASCII 英数字でないときだけ区切る (文末の github.・(github)・#github。github.com・src/github は区切らない)。
+    /// 語の片側の文字 outward (近い順) が、語を区切るか。隣の文字が無い・空白・ASCII 以外なら区切る。
+    /// 隣の文字が ASCII の記号なら、その先の文字が ASCII 英数字でないときだけ区切る (文末の github.・(github)・#github。github.com・src/github は区切らない)。
+    /// 日本語の文節の英字は、かなで見せるので ASCII 以外として扱う (githubno → GitHubの)。日本語の文節の数字は数字のまま見せるので ASCII (1stkara の 1)。
     /// </summary>
     private static bool Separated(IEnumerable<(char Char, bool Kana)> outward)
     {
         using var chars = outward.GetEnumerator();
-        if (!chars.MoveNext()) return true;
-        var (c, kana) = chars.Current;
-        if (char.IsWhiteSpace(c) || !char.IsAscii(c)) return true;
-        if (char.IsAsciiLetterOrDigit(c)) return kana && char.IsAsciiLetter(c);
-        return !chars.MoveNext() || !char.IsAsciiLetterOrDigit(chars.Current.Char);
+        if (!chars.MoveNext() || !IsAscii(chars.Current)) return true;
+        if (char.IsAsciiLetterOrDigit(chars.Current.Char)) return false;
+        return !chars.MoveNext() || !IsAscii(chars.Current) || !char.IsAsciiLetterOrDigit(chars.Current.Char);
     }
+
+    /// <summary>空白でない ASCII の文字として見せるか (日本語の文節の英字は含めない)。</summary>
+    private static bool IsAscii((char Char, bool Kana) c) => !(c.Kana && char.IsAsciiLetter(c.Char)) && char.IsAscii(c.Char) && !char.IsWhiteSpace(c.Char);
 }

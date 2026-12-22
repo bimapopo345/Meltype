@@ -833,7 +833,7 @@ public static class NotationTypingTests
             ["!chuui\n"] = "！ちゅうい",
             ["sugoi!\n"] = "すごい！",
             ["yatta! google\n"] = "やった！Google",
-            ["nanto!google\n"] = "なんと！google",
+            ["nanto!google\n"] = "なんと！Google",
         })
         {
             var k = new Keyboard();

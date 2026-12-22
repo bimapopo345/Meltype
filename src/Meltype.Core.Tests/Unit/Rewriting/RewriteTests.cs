@@ -75,7 +75,9 @@ public static class RewriteTests
                      ([E("github")], "今日は", "について", true),
                      ([E("github"), E(".")], "I use ", null, true),
                      ([E("github"), E("."), E("com")], null, null, false),
-                     ([E("github"), E("."), J("io")], null, null, false), // github.io の io をかなで見せている
+                     ([E("github"), E("."), J("io")], null, null, true), // 日本語の区間の英字は記号の先でも ASCII 以外 (github.io を判定し誤った入力)
+                     ([J("nanto"), E("!"), E("google")], null, null, true),
+                     ([J("1"), E("github")], null, null, false), // 日本語の区間の数字は数字のまま見せる (1stkara)
                      ([E("google"), E("."), E("github")], null, null, false),
                      ([E("src"), E("/"), E("github")], null, null, false),
                      ([E("github")], "src/", null, false),

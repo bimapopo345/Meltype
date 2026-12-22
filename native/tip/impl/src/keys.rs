@@ -63,6 +63,14 @@ pub fn normalize(vk: u8) -> u8 {
     }
 }
 
+/// 受け取ったキーの解放も受け取れるよう記録し、押したままの繰り返しかを返す。
+pub fn record_key_down(eaten: &mut [bool; 256], vk: u8) -> bool {
+    let was_down = std::mem::replace(&mut eaten[usize::from(vk)], true);
+    // JIS 配列の英数 (CapsLock の位置) は解放の通知が来ず、押し直しても
+    // lParam の bit 30 が立ったままになることがある。押下ごとに別の打鍵として送る (#2995)。
+    was_down && vk != VK_EISU
+}
+
 /// キーボードの物理キー
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ScanCode {
@@ -308,6 +316,22 @@ mod tests {
 
     fn idle_in_field(key: &KeyFacts) -> Idle {
         idle(&capture(), Server::Handles, key, Document::Editable)
+    }
+
+    #[test]
+    fn eisu_presses_without_key_up_are_distinct() {
+        let mut eaten = [false; 256];
+        assert!(!record_key_down(&mut eaten, VK_EISU));
+        assert!(!record_key_down(&mut eaten, VK_EISU));
+        // 遅れて解放が届いたら、アプリに渡さず受け取る。
+        assert!(eaten[usize::from(VK_EISU)]);
+    }
+
+    #[test]
+    fn holding_space_is_reported_as_a_repeat() {
+        let mut eaten = [false; 256];
+        assert!(!record_key_down(&mut eaten, VK_SPACE));
+        assert!(record_key_down(&mut eaten, VK_SPACE));
     }
 
     #[test]

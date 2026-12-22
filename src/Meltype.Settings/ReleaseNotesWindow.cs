@@ -71,9 +71,9 @@ internal static class ReleaseNotesWindow
                 if (span.Code)
                 {
                     run.FontFamily = new FontFamily("monospace");
-                    run.Bind(TextElement.BackgroundProperty, text.GetResourceObservable("MeltNotesPrimarySoft"));
+                    run.Bind(TextElement.BackgroundProperty, text.GetResourceObservable("MeltPrimarySoft"));
                 }
-                if (span.Bold && !heading) run.Bind(TextElement.ForegroundProperty, text.GetResourceObservable("MeltNotesSecondaryInk"));
+                if (span.Bold && !heading) run.Bind(TextElement.ForegroundProperty, text.GetResourceObservable("MeltSecondaryInk"));
                 text.Inlines!.Add(run);
             }
             if (heading)
@@ -84,7 +84,7 @@ internal static class ReleaseNotesWindow
                 {
                     // 節の見出しは、角の丸い淡い色の帯に載せる (ピンクと水色を交互に)
                     var pink = section++ % 2 == 0;
-                    Themed(text, TextBlock.ForegroundProperty, pink ? "MeltNotesSecondaryInk" : "MeltNotesPrimaryInk");
+                    Themed(text, TextBlock.ForegroundProperty, pink ? "MeltSecondaryInk" : "MeltPrimaryInk");
                     body.Children.Add(Themed(new Border
                     {
                         Child = text,
@@ -92,11 +92,11 @@ internal static class ReleaseNotesWindow
                         Padding = new Thickness(10, 3),
                         Margin = new Thickness(0, 12, 0, 2),
                         HorizontalAlignment = HorizontalAlignment.Left,
-                    }, Border.BackgroundProperty, pink ? "MeltNotesSecondarySoft" : "MeltNotesPrimarySoft"));
+                    }, Border.BackgroundProperty, pink ? "MeltSecondarySoft" : "MeltPrimarySoft"));
                     continue;
                 }
                 text.Margin = new Thickness(0, line.HeadingLevel == 1 ? 10 : 4, 0, 2);
-                Themed(text, TextBlock.ForegroundProperty, "MeltNotesPrimaryInk");
+                Themed(text, TextBlock.ForegroundProperty, "MeltPrimaryInk");
             }
             if (line.Kind != ReleaseNotesMarkdown.LineKind.Bullet)
             {
@@ -104,7 +104,7 @@ internal static class ReleaseNotesWindow
                 continue;
             }
             // 入れ子の箇条書きは、行頭の空白の数だけ字下げする
-            var bullet = Themed(new TextBlock { Text = "・", Margin = new Thickness(line.Indent * 8, 0, 0, 0) }, TextBlock.ForegroundProperty, "MeltNotesSecondaryInk");
+            var bullet = Themed(new TextBlock { Text = "・", Margin = new Thickness(line.Indent * 8, 0, 0, 0) }, TextBlock.ForegroundProperty, "MeltSecondaryInk");
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
             Grid.SetColumn(text, 1);
             row.Children.Add(bullet);
@@ -119,11 +119,11 @@ internal static class ReleaseNotesWindow
     {
         var color = tag switch
         {
-            ReleaseNotesMarkdown.OsTag.Windows => "MeltNotesPrimary",
-            ReleaseNotesMarkdown.OsTag.Mac or ReleaseNotesMarkdown.OsTag.MacLinux => "MeltNotesSecondary",
-            ReleaseNotesMarkdown.OsTag.Linux => "MeltTagLinux",
-            ReleaseNotesMarkdown.OsTag.Android => "MeltTagAndroid",
-            ReleaseNotesMarkdown.OsTag.Tty => "MeltTagTty",
+            ReleaseNotesMarkdown.OsTag.Windows => "MeltPrimary",
+            ReleaseNotesMarkdown.OsTag.Mac or ReleaseNotesMarkdown.OsTag.MacLinux => "MeltSecondary",
+            ReleaseNotesMarkdown.OsTag.Linux => "MeltTertiary",
+            ReleaseNotesMarkdown.OsTag.Android => "MeltSuccess",
+            ReleaseNotesMarkdown.OsTag.Tty => "MeltNeutral",
             _ => throw new ArgumentOutOfRangeException(nameof(tag), tag, null),
         };
         return Themed(new Border

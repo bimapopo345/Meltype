@@ -291,10 +291,19 @@ public sealed class UserDictionary
         return null;
     }
 
+    /// <summary>
+    /// 読みに使える文字。打ったときの読みに入る文字 (ひらがな・ー・、。・ と、;ty の半角の英数字・記号) だけ。
+    /// 全角の記号・英数字 (（・Ａ) と「」は、打つと半角 (( A [) の読みになるので、読みにしても変換で当たらない (#3221)。
+    /// </summary>
+    internal static bool IsReadingChar(char c) => c is >= 'ぁ' and <= 'ゖ' or 'ー' or '、' or '。' or '・' or > ' ' and <= '~';
+
     /// <summary>登録・直すときに、読み・単語を使えない理由。使えれば null。</summary>
     private static string? Invalid(string reading, string word)
     {
         if (reading.Length < MinRegisteredReadingLength) return "読みを入力してください。";
+        // 取り込み (UserDictionaryFile) と同じく、カタカナはひらがなにしてから見る
+        if (KanaChars.ToHiragana(reading).FirstOrDefault(c => !IsReadingChar(c)) is not '\0' and var unusable)
+            return $"読みに「{unusable}」は使えません。読みは打つときの文字 (ひらがな・半角の英数字と記号) で書いてください (（ は (、「 は [)。";
         if (string.IsNullOrWhiteSpace(word)) return "単語を入力してください。";
         // CR・ESC などは確定するとアプリにキー操作として届く
         if (!TextChars.IsOneLine(reading) || !TextChars.IsOneLine(word)) return "タブ・改行などの制御文字は使えません。";

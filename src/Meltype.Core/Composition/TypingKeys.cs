@@ -311,7 +311,7 @@ internal static class TypingKeys
     /// 関数記法のユーティリティ変換 (hex(dadada)・uuid()・unix() など)。
     /// </summary>
     private static bool StartsConversionDespiteEnglish(CompositionTextState text, CompositionEnv env) =>
-        Sentences.HasRegisteredReading(text, env) ||
+        RegisteredReadingConversion.Words(TypedText.Of(text, env), env.Sources.UserDictionary).Count > 0 ||
         (!text.Options.KanaInput && text.Mode == DisplayMode.Auto && UtilityConversions.Parse(TypedText.Of(text, env).Raw, env.Settings) is not null);
 
     /// <summary>Esc で戻した読み。← → で直せないときは null。</summary>

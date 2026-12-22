@@ -41,18 +41,7 @@
         <svg class="ic"><use href="/assets/img/icons.svg#i-menu"/></svg>
         <span class="sr-only">メニュー</span>
       </button>
-      <nav class="site-nav" id="site-nav" aria-label="ページ内の移動" data-nav>
-        <a href="#features">できること</a>
-        <a href="#install">インストール</a>
-        <a href="#start">使い方</a>
-        <a href="/guide/">使い方ガイド</a>
-        <a href="/typing/">タイピング</a>
-        <a href="#faq">よくある質問</a>
-        <a class="nav-report" href="/report/">問題を報告する</a>
-        <a class="btn btn-small" href="https://github.com/meltype/Meltype/releases/latest" data-download-link>
-          <svg class="ic"><use href="/assets/img/icons.svg#i-download"/></svg>ダウンロード
-        </a>
-      </nav>
+      <nav class="site-nav" id="site-nav" aria-label="サイト内の移動" data-nav data-site-nav></nav>
     </div>
   </header>
 
@@ -108,7 +97,7 @@
               <span class="demo-keys-label">打ったキー</span>
               <span class="demo-keys-text" data-demo-keys>kyouhagoogledekensaku</span>
             </div>
-            <p class="demo-line" data-demo-line aria-live="off"><span class="seg is-done">今日はgoogleで検索</span></p>
+            <p class="demo-line" data-demo-line aria-live="off"><span class="committed">今日はgoogleで検索</span></p>
             <div class="demo-foot">
               <span class="demo-note" data-demo-note>英単語は英字のまま、日本語はかな・漢字に</span>
               <span class="demo-press" data-demo-press></span>
@@ -309,15 +298,15 @@
         </div>
 
         <p class="more-link">
-          <a href="https://github.com/meltype/Meltype/blob/main/docs/USAGE.md">
-            すべての機能と設定は docs/USAGE.md で
-            <svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg>
+          <a href="/guide/">
+            すべての機能と設定は使い方ガイドで
+            <svg class="ic"><use href="/assets/img/icons.svg#i-arrow"/></svg>
           </a>
         </p>
       </div>
     </section>
 
-    <section class="section is-tinted" id="install" aria-labelledby="install-title">
+    <section class="section" id="install" aria-labelledby="install-title">
       <div class="wrap">
         <h2 class="sec-title" id="install-title">インストール</h2>
 
@@ -373,7 +362,7 @@
               <p>「Meltype」の最初のページの「アンインストール...」を押すか、Windows の「設定」→「アプリ」から消せます。最後に Meltype のデータ (設定・学習データ・ユーザー辞書・打鍵数など) もすべて消すかを聞かれます。</p>
             </div>
           </details>
-          <p class="more-link"><a href="https://github.com/meltype/Meltype/blob/main/docs/WINDOWS.md">Windows 版の詳しい説明<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></p>
+          <p class="more-link"><a href="/guide/windows/">Windows 版の詳しい説明<svg class="ic"><use href="/assets/img/icons.svg#i-arrow"/></svg></a></p>
         </div>
 
         <div class="os-panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac" hidden>
@@ -394,57 +383,32 @@
               <div class="codebox"><code>brew tap meltype/Meltype https://github.com/meltype/Meltype.git &amp;&amp; brew install --cask meltype/Meltype/meltype</code><button class="copy" type="button" data-copy="brew tap meltype/Meltype https://github.com/meltype/Meltype.git &amp;&amp; brew install --cask meltype/Meltype/meltype"><svg class="ic"><use href="/assets/img/icons.svg#i-copy"/></svg><span class="sr-only">コピー</span></button></div>
             </div>
           </details>
-          <p class="more-link"><a href="https://github.com/meltype/Meltype/blob/main/docs/MACOS.md">Mac 版の詳しい説明<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></p>
+          <p class="more-link"><a href="/guide/macos/">Mac 版の詳しい説明<svg class="ic"><use href="/assets/img/icons.svg#i-arrow"/></svg></a></p>
         </div>
 
         <div class="os-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" hidden>
           <p class="panel-lead">IBus (GNOME など) と fcitx5 (KDE など) の入力ソースとして動きます。ディストリビューションのパッケージマネージャーで入れます。</p>
           <ol class="steps">
-            <li><b>インストール</b><span><a href="https://github.com/meltype/Meltype/blob/main/docs/LINUX.md#インストール">Linux 版の説明の「インストール」</a>から、使っているディストリビューションの手順を端末で実行します</span></li>
+            <li><b>インストール</b><span><a href="/guide/linux/#インストール">Linux 版の説明の「インストール」</a>から、使っているディストリビューションの手順を端末で実行します</span></li>
             <li><b>入力ソースを追加</b><span>ログインし直してから、IBus は「設定」→「キーボード」→「入力ソース」で Meltype を追加し、fcitx5 は <code>fcitx5-configtool</code> で追加します</span></li>
           </ol>
           <div class="callouts">
             <p class="callout is-info"><svg class="ic"><use href="/assets/img/icons.svg#i-info"/></svg><span>GUI の無いコンソールでは、端末版の <code>meltype-tty</code> を使います。入れ方は <a href="https://github.com/meltype/Meltype/blob/main/docs/TTY.md">TTY.md</a> にあります。</span></p>
           </div>
-          <p class="more-link"><a href="https://github.com/meltype/Meltype/blob/main/docs/LINUX.md">Linux 版の詳しい説明<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></p>
+          <p class="more-link"><a href="/guide/linux/">Linux 版の詳しい説明<svg class="ic"><use href="/assets/img/icons.svg#i-arrow"/></svg></a></p>
         </div>
+
+        <p class="lead install-next">入れたら、いつもどおりローマ字で打つだけです。変換・確定のキーと設定は <a href="/guide/">使い方ガイド</a> にあります。</p>
       </div>
     </section>
 
-    <section class="section" id="start" aria-labelledby="start-title">
-      <div class="wrap">
-        <h2 class="sec-title" id="start-title">使い始める</h2>
-        <p class="lead">特別な操作は要りません。いつもどおりローマ字で打って、必要なときだけ下のキーを使います。</p>
-        <div class="start-grid">
-          <div class="start-modes modes">
-            <div class="mini-card">
-              <h3>Meltype IME <span class="tag">既定</span></h3>
-              <p>Windows の IME として動き、文字は入力欄に直接入ります。ほかの IME との切り替えは <kbd>Win</kbd>+<kbd>Space</kbd>。</p>
-            </div>
-            <div class="mini-card">
-              <h3>Meltype キーボード</h3>
-              <p>IME を登録しなかったときやポータブル版では、カーソルの下の変換ボックスで入力します。</p>
-            </div>
-            <p class="small">2 つのモードは「Meltype」の最初のページの「動作モード」で切り替えられます。よく使う言葉は「ユーザー辞書」から登録できます。</p>
-          </div>
-          <dl class="keys">
-            <div><dt><kbd>Enter</kbd></dt><dd>確定</dd></div>
-            <div><dt><kbd>Space</kbd></dt><dd>変換して候補を選ぶ (2 文字以上のかなは、押さなくても打つそばから漢字になります)。英単語で終わっているときは <kbd>Shift</kbd>+<kbd>Space</kbd></dd></div>
-            <div><dt><kbd>F7</kbd> <kbd>F10</kbd></dt><dd>カタカナ / 英字。<kbd>F10</kbd> で英字に直した語は次から英字で出ます</dd></div>
-            <div><dt><kbd>Tab</kbd></dt><dd>予測変換の候補を選ぶ。「もしかして」が出たときは正しい読みに直す</dd></div>
-            <div><dt><kbd>半角/全角</kbd></dt><dd>英数と日本語の切り替え。打っている途中なら、その語を日本語 ⇔ 英字に直します</dd></div>
-          </dl>
-        </div>
-        <p class="more-link"><a href="https://github.com/meltype/Meltype/blob/main/docs/USAGE.md">使い方をもっと詳しく<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></p>
-      </div>
-    </section>
-
-    <section class="section is-tinted" id="updates" aria-labelledby="updates-title">
+    <section class="section" id="updates" aria-labelledby="updates-title">
       <div class="wrap">
         <h2 class="sec-title" id="updates-title">更新情報</h2>
         <div class="releases" data-releases>
           <p class="placeholder">最新の版と変更点は <a href="https://github.com/meltype/Meltype/releases">GitHub の Releases</a> で見られます。</p>
         </div>
+        <p class="more-link"><a href="https://github.com/meltype/Meltype/releases">前の版の変更点 (GitHub の Releases)<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></p>
       </div>
     </section>
 
@@ -481,6 +445,41 @@
             </div>
           </details>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="develop" aria-labelledby="develop-title">
+      <div class="wrap">
+        <h2 class="sec-title" id="develop-title">開発に参加する</h2>
+        <p class="lead">不具合の報告、辞書の追加、Pull Request、どれも大歓迎です！</p>
+        <div class="cards-3">
+          <a class="card link-card" href="/report/">
+            <h3>不具合の報告</h3>
+            <p>このサイトのフォームから、アカウントなしで送れます。</p>
+          </a>
+          <a class="card link-card" href="https://github.com/meltype/Meltype/blob/main/CONTRIBUTING.md">
+            <h3>辞書・コードで協力</h3>
+            <p>出ない変換の追加や Pull Request の送り方は CONTRIBUTING.md に。</p>
+          </a>
+          <a class="card link-card" href="https://discord.gg/y44wBbBgHt">
+            <h3>Discord</h3>
+            <p>質問・雑談・新しい版のお知らせ</p>
+          </a>
+        </div>
+        <ul class="link-list">
+          <li><a href="https://github.com/meltype/Meltype/blob/main/docs/dev/DEVELOPMENT.md">ビルド・仕組み (DEVELOPMENT.md)<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></li>
+          <li><a href="https://github.com/meltype/Meltype/blob/main/mac/README.md">Mac の CLI ビルド<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></li>
+          <li><a href="https://github.com/meltype/Meltype/blob/main/linux/README.md">WSL / Linux の CLI ビルド<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></li>
+        </ul>
+        <figure class="star-history">
+          <a href="https://www.star-history.com/?repos=meltype%2FMeltype&amp;type=date&amp;legend=top-left">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=meltype/Meltype&amp;type=date&amp;theme=dark&amp;legend=top-left">
+              <img src="https://api.star-history.com/chart?repos=meltype/Meltype&amp;type=date&amp;legend=top-left" alt="GitHub の Star の数の移り変わり" width="800" height="533" loading="lazy">
+            </picture>
+          </a>
+          <figcaption>Star History</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -544,45 +543,10 @@
 
         <div class="thanks-block">
           <h3 class="sub-title">コードで協力してくださった方々 <span class="count" data-contributor-count></span></h3>
-          <ul class="avatars is-contributors" data-contributors>
+          <ul class="avatars" data-contributors>
             <li class="fallback"><a href="https://github.com/meltype/Meltype/graphs/contributors"><img src="https://contrib.rocks/image?repo=meltype/Meltype&amp;max=60" alt="コードで協力してくださった方々" loading="lazy"></a></li>
           </ul>
         </div>
-      </div>
-    </section>
-
-    <section class="section is-tinted" id="develop" aria-labelledby="develop-title">
-      <div class="wrap">
-        <h2 class="sec-title" id="develop-title">開発に参加する</h2>
-        <p class="lead">不具合の報告、辞書の追加、Pull Request、どれも大歓迎です！</p>
-        <div class="cards-3">
-          <a class="card link-card" href="/report/">
-            <h3>不具合の報告</h3>
-            <p>このサイトのフォームから、アカウントなしで送れます。</p>
-          </a>
-          <a class="card link-card" href="https://github.com/meltype/Meltype/blob/main/CONTRIBUTING.md">
-            <h3>辞書・コードで協力</h3>
-            <p>出ない変換の追加や Pull Request の送り方は CONTRIBUTING.md に。</p>
-          </a>
-          <a class="card link-card" href="https://discord.gg/y44wBbBgHt">
-            <h3>Discord</h3>
-            <p>質問・雑談・新しい版のお知らせ</p>
-          </a>
-        </div>
-        <ul class="link-list">
-          <li><a href="https://github.com/meltype/Meltype/blob/main/docs/dev/DEVELOPMENT.md">ビルド・仕組み (DEVELOPMENT.md)<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></li>
-          <li><a href="https://github.com/meltype/Meltype/blob/main/mac/README.md">Mac の CLI ビルド<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></li>
-          <li><a href="https://github.com/meltype/Meltype/blob/main/linux/README.md">WSL / Linux の CLI ビルド<svg class="ic"><use href="/assets/img/icons.svg#i-external"/></svg></a></li>
-        </ul>
-        <figure class="star-history">
-          <a href="https://www.star-history.com/?repos=meltype%2FMeltype&amp;type=date&amp;legend=top-left">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=meltype/Meltype&amp;type=date&amp;theme=dark&amp;legend=top-left">
-              <img src="https://api.star-history.com/chart?repos=meltype/Meltype&amp;type=date&amp;legend=top-left" alt="GitHub の Star の数の移り変わり" width="800" height="533" loading="lazy">
-            </picture>
-          </a>
-          <figcaption>Star History</figcaption>
-        </figure>
       </div>
     </section>
 

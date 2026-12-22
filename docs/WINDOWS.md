@@ -136,6 +136,21 @@ Meltype キーボードのときは、Windows の IME (Microsoft IME・Google �
 
 Notepad++ で Meltype キーボードがキャレットの直前の文字を読めないときは、キャレットを移したあとに打った文字で判定します。たとえば `//` から続けて打つとコメントとして判定できます。既存のコメントや文字列の途中にキャレットを移した場合は英数のままになることがあるので、<kbd>半角/全角</kbd> を押して日本語を入力してください。
 
+**VSCodeVim で挿入モードを抜けたときに英数にする**
+
+Meltype IME は、ほかのプログラムが日本語 IME を開閉したとき (Microsoft IME でも使う、IME の開閉を切り替えるツールの操作) も、その開閉に従います。[VSCodeVim の入力方式の自動切り替え](https://github.com/VSCodeVim/Vim#input-method) に、日本語 IME の開閉を読み書きするツール (zenhan など) を設定してください。zenhan の場合は、VS Code の `settings.json` に次の項目を追加し、`C:/Tools/zenhan.exe` を実際の場所に置き換えます。Meltype キーボードには使えません。
+
+```json
+{
+  "vim.autoSwitchInputMethod.enable": true,
+  "vim.autoSwitchInputMethod.defaultIM": "0",
+  "vim.autoSwitchInputMethod.obtainIMCmd": "C:/Tools/zenhan.exe",
+  "vim.autoSwitchInputMethod.switchIMCmd": "C:/Tools/zenhan.exe {im}"
+}
+```
+
+VSCodeVim が挿入モードを出るときに IME の状態を記録して英数にし、挿入モードに戻ると直前の状態を復元します。
+
 どこで日本語を判定するか、コメントの記号の設定、コードの行で日本語を打つ方法は、[共通の使い方](USAGE.md#コードエディターとターミナル) にあります。
 
 <a name="変換ボックス"></a>

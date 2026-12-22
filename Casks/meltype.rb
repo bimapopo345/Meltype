@@ -12,6 +12,8 @@ cask "meltype" do
     strategy :github_latest
   end
 
+  conflicts_with cask: "meltype@pre"
+
   depends_on arch: :arm64
   depends_on macos: :ventura
 

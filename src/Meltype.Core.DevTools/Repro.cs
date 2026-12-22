@@ -190,26 +190,20 @@ internal static class Repro
 internal static class Checks
 {
     private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, WriteIndented = true };
-    private const string ReportCases = "src/Meltype.Core.DevTools/data/issue-cases.tsv";
 
     /// <summary>
     /// 精度の例ごとの結果を JSON で出す (チェック「精度の比較」が main と Pull Request の結果を比べる)。kind は例の種類で、種類ごとに打ち方が決まっている。
     ///   quality … 品質テストの例。actual は結果の説明
-    ///   report  … 報告の例 (issue-cases.tsv)。「報告の再現」と同じく変換エンジンを使って確かめる
     ///   word    … よく使う語と、日本語の文の中に英単語を入れた入力。期待は無く (ok は null)、判定だけで確定した見え方を出す (5 万語を Mozc で打つと時間がかかるため)
-    /// others は相手の版の結果。その report・word の例もこの版で確かめる (相手の版で足した・消した例も比べられるように)。
+    /// others は相手の版の結果。その word の例もこの版で確かめる (相手の版で足した・消した例も比べられるように)。
     /// </summary>
-    public static void Accuracy(Henkan henkan, string output, IEnumerable<string> others)
+    public static void Accuracy(string output, IEnumerable<string> others)
     {
         var other = others.SelectMany(file => JsonNode.Parse(File.ReadAllText(file))!["cases"]!.AsArray()).Select(n => n!).ToList();
         string Field(JsonNode n, string name) => n[name]!.GetValue<string>();
-        var reports = ReadCases(ReportCases)
-            .Concat(other.Where(n => Field(n, "kind") == "report").Select(n => (Field(n, "typed"), Field(n, "expected"))))
-            .Distinct().ToList();
         var detector = Detection.CompositionDetector.CreateDefault();
         var words = Impact.Words(detector, other.Where(n => Field(n, "kind") == "word").Select(n => Field(n, "typed")));
         var cases = Quality.Run().Cases.Select(c => new { key = c.Key, kind = "quality", typed = (string?)null, expected = (string?)null, actual = c.Detail, ok = (bool?)c.Ok, detail = c.Detail })
-            .Concat(Expectations(henkan, reports).Select(e => new { key = $"[報告] {e.Typed} → {e.Expected}", kind = "report", typed = (string?)e.Typed, expected = (string?)e.Expected, actual = e.Actual, ok = (bool?)e.Ok, detail = $"[報告] {e.Typed} → {e.Expected} (結果: {e.Actual})" }))
             .Concat(words.Select(w => (Word: w, Shown: Impact.Judge(detector, w))).Select(w => new { key = $"[語] {w.Word}", kind = "word", typed = (string?)w.Word, expected = (string?)null, actual = w.Shown, ok = (bool?)null, detail = $"{w.Word} → {w.Shown}" }))
             .ToList();
         File.WriteAllText(output, JsonSerializer.Serialize(new { pass = cases.Count(c => c.ok == true), total = cases.Count(c => c.ok is not null), cases }, Json));
@@ -242,45 +236,42 @@ internal static class Checks
             : new Keys(new string(typed.Where(c => c is >= ' ' and <= '~').Take(300).ToArray()));
     }
 
-    private sealed record Expectation(string Typed, string Expected, string Kind, string Actual, bool Ok);
+    internal sealed record Expectation(string Typed, string Expected, string Kind, string Actual, bool Ok);
 
-    /// <summary>一覧の例を、アプリと同じ Meltype キーボード (--judge-only でなければ Mozc で変換) で確かめる。</summary>
+    /// <summary>1 つの例を、アプリと同じ Meltype キーボード (--judge-only でなければ Mozc で変換) で確かめる。前に確かめた例の影響は受けない。</summary>
+    internal static Expectation Verify(Henkan henkan, string typed, string expected)
+    {
+        henkan.Reset();
+        switch (Input.Parse(typed))
+        {
+            case Input.Reading(var reading):
+                {
+                    var found = Dictionary.CandidateDictionary.Load(null).Lookup(reading).Concat(Conversion.ClauseCandidates.AnswerCandidates(henkan.Engine?.ConvertClauses(reading, null))).Distinct().ToList();
+                    return new(typed, expected, "候補", string.Join(" ", found.Take(12)), found.Contains(expected));
+                }
+            case Input.Keys(var keys):
+                {
+                    var k = henkan.Keyboard();
+                    k.Type(keys + "\n");
+                    var entered = k.Host.Document;
+                    henkan.Reset();
+                    var s = henkan.Keyboard();
+                    s.Type(keys + " ");
+                    var view = s.Host.View;
+                    var converted = view is { Converting: true } ? s.Host.Document + string.Concat(view.Clauses ?? [view.Text]) : s.Host.Document.TrimEnd();
+                    var actual = entered == converted ? entered : $"Enter: {entered} / Space: {converted}";
+                    return new(typed, expected, "入力", actual, entered == expected || converted == expected);
+                }
+            default:
+                throw new InvalidOperationException($"入力の種類を確かめていません: {typed}");
+        }
+    }
+
     private static List<Expectation> Expectations(Henkan henkan, IEnumerable<(string Typed, string Expected)> list)
     {
-        var mozc = henkan.Engine;
-        var candidates = Dictionary.CandidateDictionary.Load(null);
-        var results = new List<Expectation>();
-        foreach (var (typed, expected) in list)
-        {
-            switch (Input.Parse(typed))
-            {
-                case Input.Reading(var reading):
-                    {
-                        var found = candidates.Lookup(reading).Concat(Conversion.ClauseCandidates.AnswerCandidates(mozc?.ConvertClauses(reading, null))).Distinct().ToList();
-                        results.Add(new(typed, expected, "候補", string.Join(" ", found.Take(12)), found.Contains(expected)));
-                        break;
-                    }
-                case Input.Keys(var keys):
-                    {
-                        var k = henkan.Keyboard();
-                        k.Type(keys + "\n");
-                        var entered = k.Host.Document;
-                        henkan.Reset();
-                        var s = henkan.Keyboard();
-                        s.Type(keys + " ");
-                        var view = s.Host.View;
-                        var converted = view is { Converting: true } ? s.Host.Document + string.Concat(view.Clauses ?? [view.Text]) : s.Host.Document.TrimEnd();
-                        var actual = entered == converted ? entered : $"Enter: {entered} / Space: {converted}";
-                        results.Add(new(typed, expected, "入力", actual, entered == expected || converted == expected));
-                        break;
-                    }
-                default:
-                    throw new InvalidOperationException($"入力の種類を確かめていません: {typed}");
-            }
-            henkan.Reset();
-        }
+        var results = list.Select(c => Verify(henkan, c.Typed, c.Expected)).ToList();
         // MozcConverter は失敗を null や空の候補で返すので、Mozc なしの結果で通っていないことを確かめる
-        if (mozc is not null && mozc.ConvertText("にほんご", null) is null) throw new InvalidOperationException("Mozc を起動できないか、Mozc が応答しませんでした");
+        if (henkan.Engine is { } mozc && mozc.ConvertText("にほんご", null) is null) throw new InvalidOperationException("Mozc を起動できないか、Mozc が応答しませんでした");
         return results;
     }
 }

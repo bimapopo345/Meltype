@@ -527,7 +527,7 @@ internal sealed class SetupWindow : Window
         }
     }
 
-    // 公式サイト (web/public/assets/css/site.css) の --danger と、入るものの色分けに使うほかの色
+    // 失敗の印と、入るものの色分けに使うほかの色 (ライト / ダークで変えない)
     private static readonly Color Sky = MeltypeTheme.Brand;
     private static readonly Color Danger = Color.Parse("#D9466F");
     private static readonly Color OtherColor = Color.Parse("#A3AEC7");

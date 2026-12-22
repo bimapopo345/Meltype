@@ -17,23 +17,13 @@ internal abstract record StartedSentence
     /// <summary>入力の全体に一致したユーティリティ変換の Replace の文節。前に選んだ候補は、候補の順 (注記と同じ順) を変えずに選択だけ戻す。</summary>
     public sealed record Fixed(Clause.Fixed Utility) : StartedSentence;
 
-    /// <summary>打った半角全体がユーザー辞書の読みの、1 つの文節。前に選んだ候補を当てない。</summary>
-    public sealed record Registered(Clause.English Word) : StartedSentence;
-
     /// <summary>区切りを変換した文節の並び (英日の区切りの別案があれば文全体の文節 1 つ)。</summary>
     public sealed record Built(List<Clause> Clauses) : StartedSentence;
 }
 
-/// <summary>変換を始める: 打ったものから文の案 (文節の並び) を組み立てる。英日の区切りの別案・ユーティリティ変換・登録した読み・ローマ字の文の変換。</summary>
+/// <summary>変換を始める: 打ったものから文の案 (文節の並び) を組み立てる。英日の区切りの別案・ユーティリティ変換・ローマ字の文の変換。</summary>
 internal static class Sentences
 {
-    /// <summary>
-    /// 打ったもの全体が、ユーザー辞書に登録した半角の読み (ast・;ty・pr-template) か。登録していない記号入りの打鍵 (a;b) はふつうに変換する。
-    /// </summary>
-    internal static bool HasRegisteredReading(CompositionTextState text, ConversionEnv env) =>
-        !text.Options.KanaInput && text.Mode == DisplayMode.Auto && TypedText.Of(text, env).Raw is { Length: >= 2 } raw && raw.All(c => c is > ' ' and <= '~') &&
-        env.Sources.UserDictionary?.Lookup(raw.ToLowerInvariant()) is { Count: > 0 };
-
     /// <summary>ローマ字のまま入った文か (英字を含み、半角の英数字・記号・空白だけ)。</summary>
     internal static bool IsRomajiText(string text) =>
         text.Any(char.IsAsciiLetter) && text.All(c => c is >= ' ' and <= '~') && text.Trim().Length > 0;
@@ -85,7 +75,9 @@ internal static class Sentences
         var asKana = text.Mode.IsKana();
         var typed = TypedText.Of(text, env);
         var segments = asKana ? typed.AllJapaneseSegments() : typed.ConversionSegments();
-        var utility = Utilities(text, env, segments, direct, selectionAtStart);
+        // 入力の全体が日本語の区間 1 つのときの読み
+        var reading = segments is [{ IsEnglish: false, Kana.Length: > 0 } only] ? only.Kana : null;
+        var utility = UtilityConversions.Convert(UtilityInputOf(text, env, reading, direct, selectionAtStart));
         if (utility is { Placement: UtilityPlacement.Replace })
         {
             return new StartedSentence.Fixed(new Clause.Fixed(utility.Reading ?? typed.Raw, utility.Reading is null, [.. utility.Candidates])
@@ -95,27 +87,13 @@ internal static class Sentences
                 NotLearned = [.. utility.NotLearned],
             });
         }
-        // 打った英字全体がユーザー辞書の読み (helloworld → 登録した語) なら、
-        // 区間に分けずに 1 つの文節にして、その語を候補の先頭にする。ローマ字として読めれば、その読みの漢字も出す (go → 後・語・碁)
-        if (HasRegisteredReading(text, env))
-        {
-            var typedRaw = typed.Raw;
-            IReadOnlyList<string> registered = env.Sources.UserDictionary?.Lookup(typedRaw.ToLowerInvariant()) ?? [];
-            var reading = ClauseCandidates.RomajiReading(env, typedRaw);
-            List<string> romaji = reading is null ? [] : ClauseCandidates.JapaneseCandidates(env, reading, null, EngineClauses.SegmentBefore(env, ""), ConversionUse.Sentence);
-            var english = ClauseCandidates.EnglishCandidates(env, RewriteRules.Word(typedRaw, env.Rewriting));
-            return new StartedSentence.Registered(new Clause.English(typedRaw, preferJapanese
-                ? ClauseCandidates.Distinct([.. registered, .. romaji, .. english])
-                : ClauseCandidates.Distinct([.. registered, .. english, .. romaji]))
-            { Raw = typedRaw, RomajiKana = reading });
-        }
         // 区切りの別案があれば、別案ごとに変換した文を 1 つの文節の候補にする (issue #1737)
         var alternatives = utility is null && !asKana ? typed.ConversionSegmentAlternatives(MaxSegmentationAlternatives) : [segments];
         var clauses = EngineClauses.BuildClauses(text, env, alternatives[0], preferJapanese, ConversionUse.Sentence);
         if (clauses.Count == 0) return null;
         if (alternatives.Count > 1 && WholeSentenceClause(text, env, [clauses, .. OtherAlternatives(text, env, alternatives, preferJapanese)]) is { } whole)
             clauses = [whole];
-        if (utility is not null) clauses = [WithUtility(text, env, clauses, utility, segments[0].Kana)];
+        if (utility is not null) clauses = [WithUtility(text, env, clauses, utility, reading, preferJapanese)];
         return new StartedSentence.Built(clauses);
     }
 
@@ -158,20 +136,13 @@ internal static class Sentences
     internal static List<string> WithSingleClauseCandidates(Clause.Whole whole, IReadOnlyList<string> candidates, Func<Clause, IReadOnlyList<string>> listed) =>
         ClauseCandidates.Distinct([.. candidates, .. whole.Alternatives.Values.Where(c => c is [_]).SelectMany(c => listed(c[0]))]);
 
-    /// <summary>入力の全体に一致したユーティリティ変換の候補。一致しなければ null。</summary>
-    private static UtilityCandidates? Utilities(CompositionTextState text, ConversionEnv env, IReadOnlyList<CompositionSegment> segments, bool direct, string? selectionAtStart)
-    {
-        var reading = segments is [{ IsEnglish: false, Kana.Length: > 0 } only] ? only.Kana : null;
-        return UtilityConversions.Convert(UtilityInputOf(text, env, reading, direct, selectionAtStart));
-    }
-
     /// <summary>
     /// ユーティリティ変換に渡す入力。reading は入力の全体が日本語の区間 1 つのときの読み (それ以外は null)。
     /// direct は英数 (Composition の <c>CompositionState.Direct</c>) か。
     /// </summary>
     internal static UtilityInput UtilityInputOf(CompositionTextState text, ConversionEnv env, string? reading, bool direct, string? selectionAtStart = null)
     {
-        var context = new UtilityContext(env.Settings, env.Sources.Now(), env.Clipboard, env.NowPlaying, env.Sources.GitHubTitles(), env.OtherTipVersion, env.Context().PrecedingText, selectionAtStart);
+        var context = new UtilityContext(env.Settings, env.Sources.Now(), env.Clipboard, env.NowPlaying, env.Sources.GitHubTitles(), env.OtherTipVersion, env.Context().PrecedingText, env.Sources.UserDictionary, selectionAtStart);
         return new UtilityInput(TypedText.Of(text, env), reading, direct, context);
     }
 
@@ -180,25 +151,32 @@ internal static class Sentences
     /// (Prepend なら普通の変換の候補の前に足して、最初の候補にする。AfterFirst なら最初の候補と辞書の語の後ろ、かなの前に足す)。
     /// Prepend・AfterFirst は、後で足す変換エンジンの候補 (<see cref="ClauseCandidates.WithEngineCandidates"/>) を Leading で前に割り込ませない。
     /// 変換エンジンが文節を分けたら (じこうの|あいさつ)、読み全体をその文節だけで変換し直す。
+    /// reading が null (入力が日本語の区間 1 つでない: ;ty・pr-template) なら、打った半角全体を英語の文節 1 つにする。
     /// </summary>
-    private static Clause WithUtility(CompositionTextState text, ConversionEnv env, List<Clause> clauses, UtilityCandidates utility, string reading)
+    private static Clause WithUtility(CompositionTextState text, ConversionEnv env, List<Clause> clauses, UtilityCandidates utility, string? reading, bool preferJapanese)
     {
-        var clause = clauses is [var only] && only.Reading == reading ? only : WholeClause(text, env, clauses, reading);
+        var clause = clauses is [var only] && (reading is null || only.Reading == reading) ? only
+            : reading is null ? TypedClause(text, env, preferJapanese) : WholeClause(text, env, clauses, reading);
         var built = clause.Built.ToList();
         var rankingKeys = clause.UtilityRankingKeys;
         var leading = clause.Leading;
-        var katakana = KanaChars.ToKatakana(reading);
-        var kana = new[] { reading, katakana, KanaChars.ToHalfWidthKatakana(katakana) };
+        string[] kana = reading is null ? [] : [reading, KanaChars.ToKatakana(reading), KanaChars.ToHalfWidthKatakana(KanaChars.ToKatakana(reading))];
         var at = utility.Placement switch
         {
             UtilityPlacement.Prepend => 0,
             // 最初の候補がかな (いう) でも、その後ろに足す
             UtilityPlacement.AfterFirst => kana.Select(c => built.Count > 1 ? built.IndexOf(c, 1) : -1).Where(i => i >= 0).DefaultIfEmpty(built.Count).Min(),
-            _ => kana.Max(built.IndexOf) + 1 is var after && after > 0 ? after : built.Count,
+            _ => kana.Select(c => built.IndexOf(c)).DefaultIfEmpty(-1).Max() + 1 is var after && after > 0 ? after : built.Count,
         };
         foreach (var candidate in utility.Candidates)
         {
-            if (built.Contains(candidate)) continue;
+            // 普通の変換の候補にもある語 (読み全体の変換が引いたユーザー辞書の語) は、Prepend・AfterFirst なら足す位置まで上げる
+            var existing = built.IndexOf(candidate);
+            if (existing >= 0)
+            {
+                if (existing < at || utility.Placement is not (UtilityPlacement.Prepend or UtilityPlacement.AfterFirst)) continue;
+                built.RemoveAt(existing);
+            }
             built.Insert(at++, candidate);
             if (utility.RankingKeys.TryGetValue(candidate, out var key)) rankingKeys = rankingKeys.Add((candidate, key));
         }
@@ -213,6 +191,20 @@ internal static class Sentences
         }
         if (utility.Placement is UtilityPlacement.Prepend or UtilityPlacement.AfterFirst) leading = Math.Max(leading, at);
         return clause with { Built = built, UtilityRankingKeys = rankingKeys, Leading = leading, NotLearned = clause.NotLearned.Union(utility.NotLearned) };
+    }
+
+    /// <summary>打った半角全体の英語の文節。ローマ字として読めれば、その読みの漢字も出す (go → 後・語・碁)。</summary>
+    private static Clause.English TypedClause(CompositionTextState text, ConversionEnv env, bool preferJapanese)
+    {
+        var raw = TypedText.Of(text, env).Raw;
+        var reading = ClauseCandidates.RomajiReading(env, raw);
+        List<string> romaji = reading is null ? [] : ClauseCandidates.JapaneseCandidates(env, reading, null, EngineClauses.SegmentBefore(env, ""), ConversionUse.Sentence);
+        var english = ClauseCandidates.EnglishCandidates(env, RewriteRules.Word(raw, env.Rewriting));
+        return new Clause.English(raw, preferJapanese ? ClauseCandidates.Distinct([.. romaji, .. english]) : ClauseCandidates.Distinct([.. english, .. romaji]))
+        {
+            Raw = raw,
+            RomajiKana = reading,
+        };
     }
 
     private static Clause WholeClause(CompositionTextState text, ConversionEnv env, List<Clause> clauses, string reading)

@@ -450,7 +450,7 @@ public sealed class Settings
     [Category("更新"), DisplayName("自動更新"), Platforms(Platform.Windows)]
     public bool AutoUpdate { get; set; } = true;
 
-    [Category("更新"), DisplayName("プレリリース版も含める"), Platforms(Platform.Windows)]
+    [Category("更新"), DisplayName("プレリリース版も含める")]
     public bool UpdatePrerelease { get; set; }
 
     [Category("更新"), DisplayName("更新後にリリースノートを表示する")]

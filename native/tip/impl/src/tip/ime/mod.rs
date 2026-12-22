@@ -231,7 +231,7 @@ pub struct Ime {
     setting_open: Cell<bool>,
     /// 応答の開閉を、編集セッションを終えてからコンパートメントに入れる
     pending_open: Cell<Option<bool>>,
-    /// 受け取って、まだ離していないキー (離したことも受け取る。押したままなら自動の繰り返し)
+    /// 押下を受け取り、解放の通知をまだ受け取っていないキー。解放もアプリに渡さない。
     eaten: RefCell<[bool; 256]>,
     passed: Cell<Option<Passed>>,
     /// OnTestKeyDown で素通しにしたキー (アプリによっては、このあと OnKeyDown も呼ぶ)

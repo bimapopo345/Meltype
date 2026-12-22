@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using Google.Protobuf;
 using Mozc.Commands;
 using Mozc.Ipc;
@@ -29,6 +30,8 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     // 1 回の変換 (セッションを作ってから捨てるまで)。Android の MozcConverter.kt と同じ
     private const int SessionTimeoutMs = 2000;
     private const int StartTimeoutMs = 10000;
+    // 時間切れの後に読み取りの取り消しを繰り返す間隔
+    private const int CancelRetryMs = 100;
     // Mozc に渡す読みの長さの上限 (これより長い読みは変換できないものとして扱う。Android と同じ)
     private const int MaxReadingLength = 100;
     // Mozc の IPC の版 (ipc/ipc.h の IPC_PROTOCOL_VERSION)。違う版の mozc_server とはやり取りできない
@@ -232,7 +235,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         {
             return Output.Parser.ParseFrom(OperatingSystem.IsWindows() ? CallPipe(key, input.ToByteArray()) : CallSocket(key, input.ToByteArray()));
         }
-        catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or UnauthorizedAccessException or InvalidProtocolBufferException)
+        catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or UnauthorizedAccessException or OperationCanceledException or InvalidProtocolBufferException)
         {
             return null;
         }
@@ -260,17 +263,38 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         pipe.Connect(TimeoutMs);
         pipe.ReadMode = PipeTransmissionMode.Message;
         pipe.Write(request);
+        // 答えはこのスレッドで直接読む。ReadAsync を Wait すると thread pool のスレッドを経由し、CPU が混んでいるときに 1 往復ごとに順番待ちが増える (1 回の変換は 5 往復以上)。
+        // 読み始める前に取り消しても働かないので、読み終わるまで取り消しを繰り返す。
+        using var timeout = new Timer(_ => CancelRead(pipe), null, TimeoutMs, CancelRetryMs);
         using var response = new MemoryStream();
         var buffer = new byte[16384];
         do
         {
-            var read = pipe.ReadAsync(buffer).AsTask();
-            if (!read.Wait(TimeoutMs)) throw new TimeoutException();
-            if (read.Result == 0) break;
-            response.Write(buffer, 0, read.Result);
+            var read = pipe.Read(buffer);
+            if (read == 0) break;
+            response.Write(buffer, 0, read);
         } while (!pipe.IsMessageComplete);
         return response.ToArray();
     }
+
+    /// <summary>ほかのスレッドが pipe を読んで待っていれば、OperationCanceledException で終わらせる。</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void CancelRead(NamedPipeClientStream pipe)
+    {
+        try
+        {
+            CancelIoEx(pipe.SafePipeHandle, IntPtr.Zero);
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+        {
+            // Timer.Dispose は動いているコールバックを待たないので、読み終わって閉じた後に来ることがある
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CancelIoEx(SafeHandle file, IntPtr overlapped);
 
     /// <summary>動いている mozc_server につなぐ。無ければ起動してつなぐ。つなげなければ false (理由はログに書く)。</summary>
     private bool Connect()
@@ -479,6 +503,8 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         try
         {
             if (!process.HasExited) process.Kill();
+            // Kill は終わるのを待たない。待たないと、次の Connect が終わりかけの mozc_server につなぎ、続く命令が時間切れになる (#3281)
+            process.WaitForExit(StartTimeoutMs);
         }
         catch (InvalidOperationException)
         {

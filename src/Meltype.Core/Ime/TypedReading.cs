@@ -19,7 +19,7 @@ public sealed class TypedReading(string dataDirectory)
         if (!text.Any(char.IsAsciiLetter)) return text;
         var lower = text.ToLowerInvariant();
         var kana = _romaji.ConvertLenient(lower, final: true);
-        // 全体がかなにならなければ、打った半角のまま読みにする (ast・;ty)。変換は打った半角全体を小文字にして読みとして引く (Sentences.HasRegisteredReading)
+        // 全体がかなにならなければ、打った半角のまま読みにする (ast・;ty)。変換は打った半角全体を小文字にして読みとして引く (RegisteredReadingConversion)
         return kana.Any(c => c is > ' ' and <= '~' && !char.IsAsciiDigit(c)) ? lower : kana;
     }
 }

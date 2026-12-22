@@ -36,7 +36,7 @@ internal static class MeltypeTheme
     public const double RowGutter = 16;
 
     /// <summary>
-    /// ライト / ダークの色。名前は役割で付け、色の名前 (水色・ピンクなど) を入れない。…Ink は、その面に載せる文字・アイコン。部品は平らな面にし、縁・影・グラデーションで立体に見せない。
+    /// ライト / ダークの色。Meltype カラーパレット (docs/dev/VISUAL_DESIGN.md) にある色は、パレットの名前に Melt を付け、Web サイト (site.css) と同じ値にする。名前は役割で付け、色の名前 (水色・ピンクなど) を入れない。…Ink は、その面に載せる文字・アイコン。部品は平らな面にし、縁・影・グラデーションで立体に見せない。
     /// ダークの地は GNOME の設定 (libadwaita) のような明るめの灰色にし、一覧・カード・入力欄の順に面を明るくする。地・文字・線の明るさの差は絞る: 線を明るくし、文字を白に近づけると、OS のハイコントラストの画面に見える。部品は線より面の明るさで見せる。
     /// </summary>
     private static readonly (string Key, string Light, string Dark)[] Colors =
@@ -44,13 +44,13 @@ internal static class MeltypeTheme
         // ページの地。ライトは淡い水色 (雪)、左の一覧は淡い桜色で、ロゴの 2 色を画面の地に敷く。白いカードが浮いて見える濃さにする
         ("MeltBackground", "#F7FBFE", "#252429"),
         // 左の一覧と入力プレビューの地。淡い桜色で、Meltype の画面と分かるようにする
-        ("MeltSidebar", "#FFEFF5", "#2F2B32"),
+        ("MeltTint", "#FFEFF5", "#2F2B32"),
         ("MeltCard", "#FFFFFF", "#36353B"),
         // 押せる行 (まとまりのページを開く行) に乗せたとき・押したとき。押せるものは水色
         ("MeltRowHover", "#EAF4FC", "#3B434D"),
         ("MeltRowPressed", "#D8ECF8", "#3E4853"),
-        // カードの線と、カードの中の行の区切り。ライトは淡いピンク。装飾の線なので 3:1 は要らない (押せる部品の境目は MeltControlLine が担う)
-        ("MeltLine", "#FFD3E3", "#49434D"),
+        // カードの線と、カードの中の行の区切り。ライトは淡い青灰。装飾の線なので 3:1 は要らない (押せる部品の境目は MeltControlLine が担う)
+        ("MeltLine", "#E3E8F8", "#49434D"),
         ("MeltInk", "#3A3348", "#EDEAF1"),
         // 説明の文字。ライトはページの地で 5.7:1、左の一覧の地で 5.3:1
         ("MeltMuted", "#6B6079", "#B9B4C3"),
@@ -87,20 +87,20 @@ internal static class MeltypeTheme
         // キーの名前のキーキャップの面と縁
         ("MeltKeyFace", "#FFFFFF", "#4A4853"),
         ("MeltKeyEdge", "#CFCBDA", "#625F6C"),
-        ("MeltError", "#B1263C", "#FFA599"),
-        // リリースノートと使い方の上の帯のグラデーション (HeadingBand)・節の見出しの地 (Primary 水色と Secondary ピンクを交互)・インラインコードと使い方のキーの地と、その上の文字 (見出し・強調・箇条書きの「・」)。
-        // 文字は、帯の地・ページの地のどちらでも 4.5:1 を満たす (ライトは 5.1:1 以上)
-        ("MeltNotesPrimarySoft", "#DDF1FC", "#2D4658"),
-        ("MeltNotesSecondarySoft", "#FFDCE9", "#533443"),
-        ("MeltNotesPrimaryInk", "#09699C", "#7FC3E8"),
-        ("MeltNotesSecondaryInk", "#A52C60", "#F7B5CD"),
-        // リリースノートの OS のタグの地 (…Soft) と文字 (…Ink)。Windows は MeltNotesPrimary…、Mac は MeltNotesSecondary… を使う。色の分け方は Web サイトの .os-tag (site.css) と同じ
-        ("MeltTagLinuxSoft", "#E4E9FC", "#363D5C"),
-        ("MeltTagLinuxInk", "#3F5BBE", "#B3C1F8"),
-        ("MeltTagAndroidSoft", "#DDF3EA", "#2B4A40"),
-        ("MeltTagAndroidInk", "#17694F", "#8FDABD"),
-        ("MeltTagTtySoft", "#EAEDF3", "#4A4952"),
-        ("MeltTagTtyInk", "#4F5A73", "#CDD1DB"),
+        ("MeltErrorInk", "#B1263C", "#FFA599"),
+        // 淡い地 (…Soft) と、その上の文字 (…Ink)。Primary (水色) と Secondary (ピンク) は、リリースノートと使い方の上の帯のグラデーション (HeadingBand)・節の見出し (交互)・インラインコードと使い方のキー・強調・箇条書きの「・」に使う。
+        // OS のタグは Windows が Primary、Mac が Secondary、Linux が Tertiary、Android が Success、端末版が Neutral (Web サイトの .os-tag と同じ)。
+        // 文字は、淡い地・ページの地のどちらでも 4.5:1 を満たす (ライトは 5.0:1 以上)
+        ("MeltPrimarySoft", "#DDF1FC", "#2D4658"),
+        ("MeltSecondarySoft", "#FFDCE9", "#533443"),
+        ("MeltPrimaryInk", "#09699C", "#7FC3E8"),
+        ("MeltSecondaryInk", "#A52C60", "#F7B5CD"),
+        ("MeltTertiarySoft", "#E4E9FC", "#363D5C"),
+        ("MeltTertiaryInk", "#3F5BBE", "#B3C1F8"),
+        ("MeltSuccessSoft", "#DDF3EA", "#2B4A40"),
+        ("MeltSuccessInk", "#17694F", "#8FDABD"),
+        ("MeltNeutralSoft", "#EAEDF3", "#4A4952"),
+        ("MeltNeutralInk", "#4F5A73", "#CDD1DB"),
         // 図 (打鍵数) の 0 のマス・空の帯
         ("MeltEmpty", "#F1EEF4", "#45434B"),
         // 打鍵数の図の、左手・右手の割合の文字
@@ -276,7 +276,7 @@ internal static class MeltypeTheme
             {
                 new Setter(Border.PaddingProperty, new Thickness(PageGutter, 10)),
                 new Setter(Border.BorderThicknessProperty, new Thickness(0, 1, 0, 0)),
-                new Setter(Border.BackgroundProperty, Brush("MeltSidebar")),
+                new Setter(Border.BackgroundProperty, Brush("MeltTint")),
                 new Setter(Border.BorderBrushProperty, Brush("MeltLine")),
             },
         };
@@ -284,7 +284,7 @@ internal static class MeltypeTheme
         {
             Setters =
             {
-                new Setter(Border.BackgroundProperty, Brush("MeltSidebar")),
+                new Setter(Border.BackgroundProperty, Brush("MeltTint")),
                 new Setter(Border.BorderBrushProperty, Brush("MeltLine")),
                 new Setter(Border.BorderThicknessProperty, new Thickness(0, 0, 1, 0)),
             },
@@ -477,7 +477,7 @@ internal static class MeltypeTheme
         };
         yield return new Style(x => x.Is<TextBlock>().Class("error"))
         {
-            Setters = { new Setter(TextBlock.ForegroundProperty, Brush("MeltError")) },
+            Setters = { new Setter(TextBlock.ForegroundProperty, Brush("MeltErrorInk")) },
         };
     }
 

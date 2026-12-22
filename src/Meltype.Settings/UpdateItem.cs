@@ -9,13 +9,11 @@ using Meltype.Config;
 namespace Meltype.SettingsApp;
 
 /// <summary>
-/// 設定の「更新」の「今すぐ更新を確認」(どの OS も)。Windows のインストール版は新しい版をダウンロードして、その場で更新できる。
-/// Mac・Linux・Windows のポータブル版は Meltype が入れ替えないので、入れ方 (<see cref="InstallSource"/>) の更新のコマンドかリリースのページを案内する。
+/// 設定の「更新」の「今すぐ更新を確認」(どの OS も)。入れ方 (<see cref="InstallSource"/>) の更新の方法 (<see cref="UpdateRoute"/>) で、
+/// 新しい版をダウンロードしてその場で更新するか、更新のコマンドかリリースのページを案内する。
 /// </summary>
 internal static class UpdateItem
 {
-    private static bool Installs => OperatingSystem.IsWindows() && !AppPaths.IsPortable;
-
     public static Border Item(Window owner, SettingsStore store)
     {
         var message = Pages.Message();
@@ -46,9 +44,21 @@ internal static class UpdateItem
             Pages.Show(message, $"Meltype {current} はテスト版です。更新の確認は公開版 (1.0.0) から使えます。新しいテスト版は配布元から受け取ってください。");
             return;
         }
-        // 「プレリリース版も含める」は Windows だけ。Mac・Linux のパッケージマネージャーに出るのは正式版だけなので、正式版だけ見る
-        var prerelease = OperatingSystem.IsWindows() && settings.UpdatePrerelease;
-        if (Installs)
+        var source = InstallSources.Current;
+        var prerelease = InstallSources.IncludesPrereleases(source, settings.UpdatePrerelease);
+        var route = InstallSources.Route(source, prerelease);
+        if (route is UpdateRoute.Rebuild && ProjectInfo.BuildCommit is { } commit)
+        {
+            Pages.Show(message, $"Meltype {ProjectInfo.WithCommit(current)} はソースからビルドした版です。新しい版は、ソースを更新してビルドし直してください。");
+            var compare = $"{ProjectInfo.SourceUrl}/compare/{commit}...main";
+            result.Children.Add(Pages.Row(SettingEditors.Button("main との差分を開く", async () =>
+            {
+                if (!await owner.Launcher.LaunchUriAsync(new Uri(compare)))
+                    Pages.Show(message, $"ブラウザーを開けませんでした。{compare} を開いてください。", error: true);
+            })));
+            return;
+        }
+        if (route is UpdateRoute.Download)
         {
             Pages.Show(message, "確認しています。新しい版があれば、ダウンロードまでするので数分かかることがあります。");
             var update = WindowsUpdate.Installed;
@@ -90,13 +100,13 @@ internal static class UpdateItem
             Pages.Show(message, $"Meltype {current} は最新です。");
             return;
         }
-        if (InstallSources.Guide(InstallSources.Current) is { } guide)
+        if (route is UpdateRoute.Command guide)
         {
             Pages.Show(message, $"Meltype {release.Version} が出ています。次のコマンドで更新できます。");
-            var command = new SelectableTextBlock { Text = guide.Command, FontFamily = new FontFamily("monospace"), TextWrapping = TextWrapping.Wrap };
+            var command = new SelectableTextBlock { Text = guide.Text, FontFamily = new FontFamily("monospace"), TextWrapping = TextWrapping.Wrap };
             var copy = SettingEditors.Button("コピー", async () =>
             {
-                if (TopLevel.GetTopLevel(owner)?.Clipboard is { } clipboard) await clipboard.SetTextAsync(guide.Command);
+                if (TopLevel.GetTopLevel(owner)?.Clipboard is { } clipboard) await clipboard.SetTextAsync(guide.Text);
             });
             result.Children.Add(Pages.Row(command, copy));
             if (guide.After is { } after) result.Children.Add(Pages.Hint(after));

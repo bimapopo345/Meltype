@@ -2,25 +2,28 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Build a signed, single-version Flatpak (OSTree) repository for https://pkg.meltype.moe/flatpak
+# Build a signed, single-version Flatpak (OSTree) repository of the channel (stable or pre) for https://pkg.meltype.moe
 # and the meltype.flatpakrepo file that users pass to `flatpak remote-add`.
 # Signs the commits and the summary with the same key as the apt repository.
 # Usage: APT_SIGNING_KEY_B64=... APT_SIGNING_KEY_PASSPHRASE=... \
-#        bash linux/build-flatpak-repository.sh <site-root> <.flatpak>...
+#        bash linux/build-flatpak-repository.sh <channel> <site-root> <.flatpak>...
 # Takes the org.fcitx.Fcitx5.Addon.Meltype bundles (linux/build-flatpak.sh) for x86_64 and aarch64.
 # Needs: flatpak, ostree, gpg
 set -euo pipefail
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <output root> <.flatpak>..." >&2
+if [[ $# -lt 3 ]]; then
+  echo "Usage: $0 <stable|pre> <output root> <.flatpak>..." >&2
   exit 2
 fi
 
-site_root="$1"
-shift
+# shellcheck source=repository-channel.sh source-path=SCRIPTDIR
+source "$(dirname "$0")/repository-channel.sh" "$1"
+site_root="$2"
+shift 2
 id=org.fcitx.Fcitx5.Addon.Meltype
+# The branch is stable in both channels: it is the version of the fcitx5 Flatpak's extension point, so the channels are separate remotes.
 expected="runtime/$id/aarch64/stable runtime/$id/x86_64/stable"
-repo="$site_root/flatpak"
+repo="$site_root/${channel_path}flatpak"
 rm -rf "${repo:?}"
 
 if [[ -z "${APT_SIGNING_KEY_B64:-}" ]]; then
@@ -71,12 +74,12 @@ if [[ "$refs" != "$expected " || $# -ne 2 ]]; then
   echo "Error: expected one bundle for each of $expected, got $# bundles with $refs." >&2
   exit 1
 fi
-flatpak build-update-repo --gpg-sign="$fingerprint" --title=Meltype --default-branch=stable "$repo"
+flatpak build-update-repo --gpg-sign="$fingerprint" --title="$channel_title" --default-branch=stable "$repo"
 
 cat > "$repo/meltype.flatpakrepo" <<EOF
 [Flatpak Repo]
-Title=Meltype
-Url=https://pkg.meltype.moe/flatpak/
+Title=$channel_title
+Url=https://pkg.meltype.moe/${channel_path}flatpak/
 Homepage=https://github.com/meltype/Meltype
 Comment=Meltype for the fcitx5 Flatpak (org.fcitx.Fcitx5)
 GPGKey=$(gpg --batch --export "$fingerprint" | base64 -w0)

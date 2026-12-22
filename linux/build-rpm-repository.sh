@@ -2,24 +2,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Build a signed, single-version dnf repository for https://pkg.meltype.moe.
+# Build a signed, single-version dnf repository of the channel (stable or pre) for https://pkg.meltype.moe.
 # Signs the packages and repodata/repomd.xml with the same key as the apt repository.
 # Usage: APT_SIGNING_KEY_B64=... APT_SIGNING_KEY_PASSPHRASE=... \
-#        bash linux/build-rpm-repository.sh <site-root> <.rpm>...
+#        bash linux/build-rpm-repository.sh <channel> <site-root> <.rpm>...
 # Takes meltype and meltype-fcitx5 for both x86_64 and aarch64.
 # Needs: rpm (rpmsign), createrepo_c, gpg
 set -euo pipefail
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <output root> <.rpm>..." >&2
+if [[ $# -lt 3 ]]; then
+  echo "Usage: $0 <stable|pre> <output root> <.rpm>..." >&2
   exit 2
 fi
 
-site_root="$1"
-shift
+# shellcheck source=repository-channel.sh source-path=SCRIPTDIR
+source "$(dirname "$0")/repository-channel.sh" "$1"
+site_root="$2"
+shift 2
 expected=(meltype.x86_64 meltype.aarch64 meltype-fcitx5.x86_64 meltype-fcitx5.aarch64)
 declare -A packages_found=()
-rpm_root="$site_root/rpm"
+rpm_root="$site_root/${channel_path}rpm"
 packages="$rpm_root/packages"
 mkdir -p "$packages"
 find "$packages" -maxdepth 1 -type f -name 'meltype-*.rpm' -delete
@@ -82,16 +84,16 @@ gpg --batch --yes --pinentry-mode loopback \
   --passphrase "${APT_SIGNING_KEY_PASSPHRASE:-}" --local-user "$fingerprint" \
   --armor --detach-sign --output "$rpm_root/repodata/repomd.xml.asc" "$rpm_root/repodata/repomd.xml"
 
-# Users add the repository with: sudo dnf config-manager addrepo --from-repofile=<site>/rpm/meltype.repo
+# Users add the repository with: sudo dnf config-manager addrepo --from-repofile=<site>/<channel path>rpm/<channel name>.repo
 # Registered users depend on this file's URLs and some paths; .github/workflows/packages.yml lists them.
-cat > "$rpm_root/meltype.repo" << 'EOF'
-[meltype]
-name=Meltype
-baseurl=https://pkg.meltype.moe/rpm
+cat > "$rpm_root/$channel_name.repo" << EOF
+[$channel_name]
+name=$channel_title
+baseurl=https://pkg.meltype.moe/${channel_path}rpm
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=https://pkg.meltype.moe/rpm/meltype-archive-key.asc
+gpgkey=https://pkg.meltype.moe/${channel_path}rpm/meltype-archive-key.asc
 EOF
 
 echo "Signed dnf repository created at $rpm_root"

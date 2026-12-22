@@ -25,6 +25,14 @@ pnpm run guide
 
 `pnpm run dev`・`pnpm run deploy` も先に作り直します。ガイドの描画は Markdown の見出し・表・コードブロックに対応し、Mermaid の描画は組み込んでいません。使い方の比較は表で書き、Mermaid の構成図は開発文書で使います。ほかの文書へのリンクはガイドのページに、ガイドに無い文書・ソースへのリンクは GitHub に直します。
 
+## トップの見本を作り直す
+
+トップの見本 (打ったキーと、出てくる文字) は、`scripts/make-demo.ts` が DevTools の `--repro` で 1 キーずつ打った表示です。例を変えるときと、判定・変換を変えて見本の表示が変わるときは、リポジトリのいちばん上のフォルダーで作り直して、`public/assets/demo.generated.json` をコミットしてください (.NET と `mozc_server` が要ります)。
+
+```bash
+node web/scripts/make-demo.ts
+```
+
 ## 画像を作り直す
 
 リンクを貼ったときの画像 (`public/og.png`) は `scripts/og.html` をブラウザーで 1200x630 に描いて作ります。文字は Google Fonts の Zen Maru Gothic なので、ネットにつながった状態で実行してください。

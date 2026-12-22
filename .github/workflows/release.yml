@@ -1,12 +1,12 @@
 # リリース。タグ (v*) の push と、bot の /release・/pre-release (タグで workflow_dispatch する) で動く。
 # windows.yml・mac.yml・linux.yml・tui.yml を呼んで配布物を作り、タグならリリースに添付する。
 #   publish             … 配布物をタグのリリースに添付して公開する (bot が作った下書きがあれば、それに付ける)。main の Web サイトのデプロイ (web.yml) が終わるのを待つ
-#   homebrew            … Casks/meltype.rb の更新 PR を作る (main は PR 必須のため)
+#   homebrew            … Casks/meltype.rb・Casks/meltype@pre.rb の更新 PR を作る (main は PR 必須のため)
 #   winget              … winget-pkgs に新しい版の PR を出す (winget.yml)
 #   packages            … apt・dnf・pacman・Flatpak のリポジトリを https://pkg.meltype.moe に公開する (packages.yml)
 # homebrew・winget・packages は publish のあと (どれかの配布物が失敗したら、どこにも公開しない)。
-# この 3 つはプレリリース (版に - が入るタグ) では動かさない: どれも使う人を選ばずに更新を届けるので、正式版を使っている人にプレリリースが入る。
-# apt のリポジトリは最後に公開した版しか持たないので、プレリリースを出すと正式版を入れ直すこともできなくなる。
+# プレリリース (版に - が入るタグ) は、プレリリースのチャンネル (Homebrew の meltype@pre と、packages.yml の pre) にだけ公開する。
+# winget にはチャンネルが無いので、プレリリースを公開しない (Windows のインストール版は、設定「プレリリース版も含める」で Meltype がプレリリースに更新する)。
 # タグでなく手動実行したときは、テスト版の配布物を Artifacts に置くだけ。
 # 呼ぶワークフローには書き込みの権限を渡さない。書き込みはこのファイルのジョブだけがする。
 # 秘密は、呼ぶワークフローが on.workflow_call.secrets に宣言したものだけを渡す (secrets: inherit にしない)。
@@ -98,8 +98,9 @@ jobs:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
   # Homebrew の cask をこのリリースの zip の SHA-256 で作る (#863)。同じリポジトリを tap として使い、Casks/ に更新する。
+  # プレリリースは meltype@pre だけ、正式版は meltype と meltype@pre を作る (make-manifests.ts)
   homebrew:
-    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -117,7 +118,7 @@ jobs:
       - name: Homebrew cask
         run: |
           node packaging/make-manifests.ts "${GITHUB_REF_NAME#v}" "dist/Meltype-${GITHUB_REF_NAME#v}-mac.zip"
-          cat dist/manifests/homebrew/Casks/meltype.rb
+          for cask in dist/manifests/homebrew/Casks/*.rb; do cat "$cask"; done
       # GitHub App のトークンなら、作成した PR の CI も起動する (bot.yml / sponsors.yml と同じ)。
       - id: app-token
         if: vars.BOT_APP_ID != ''
@@ -127,60 +128,66 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      # main は PR 必須のため、リリースごとに更新 PR を作る。
+      # main は PR 必須のため、更新 PR を作る。更新 PR は 1 つ (ブランチ homebrew-cask) にまとめ、開いていればその上に commit を足す
+      # (取り込む前の cask も、次のリリースの比べる相手にするため。PR に後から入れた commit も残る)。
+      # cask は版を 1 つしか持たないので、比べる相手 (開いている更新 PR か main) の版より古い cask は出さない (1.9.0-pre.1 の後の 1.8.1 の meltype@pre)。
       - name: Create Homebrew cask update PR
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         run: |
-          cask='dist/manifests/homebrew/Casks/meltype.rb'
           version="${GITHUB_REF_NAME#v}"
-          branch="homebrew-cask-${version}"
-          git fetch --quiet --no-tags origin main
-          if git show origin/main:Casks/meltype.rb | cmp -s - "$cask"; then
-            echo "Homebrew cask is already up to date for $version."
-            exit 0
-          fi
-
-          # 更新 PR のブランチがあれば、その上に cask だけの commit を足す (PR に後から入れた commit を残す)。
-          # push が先を越されて fast-forward でなくなったら、取り直してやり直す
+          branch=homebrew-cask
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # push が先を越されて fast-forward でなくなったら、取り直してやり直す
           for attempt in 1 2 3; do
-            base=origin/main
-            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            open_pr="$(gh pr list --repo "$GITHUB_REPOSITORY" \
+              --head "$GITHUB_REPOSITORY_OWNER:$branch" --base main --state open \
+              --json number --jq '.[0].number // empty')"
+            if [[ -n "$open_pr" ]]; then
               git fetch --quiet --no-tags origin "+refs/heads/$branch:refs/remotes/origin/$branch"
               base="origin/$branch"
+            else
+              git fetch --quiet --no-tags origin main
+              base=origin/main
             fi
-            if git show "$base:Casks/meltype.rb" | cmp -s - "$cask"; then break; fi
             git switch --quiet -C "$branch" "$base"
-            cp "$cask" Casks/meltype.rb
+            for cask in dist/manifests/homebrew/Casks/*.rb; do
+              target="Casks/$(basename "$cask")"
+              published=""
+              if [[ -f "$target" ]]; then published="$(sed -n 's/^  version "\(.*\)"$/\1/p' "$target")"; fi
+              publish="$(bash packaging/should-publish.sh "$version" "$published")"
+              if [[ "$publish" == true ]]; then cp "$cask" "$target"; fi
+            done
+            git add Casks/
+            if git diff --cached --quiet -- Casks/; then
+              echo "The Homebrew casks need no update for $version."
+              exit 0
+            fi
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit --quiet -m "Update Homebrew cask to $version" -- Casks/meltype.rb
-            if git push --quiet "$remote" "$branch"; then break; fi
+              commit --quiet -m "Update Homebrew casks to $version" -- Casks/
+            # PR が開いていなければ、前の PR の古いブランチが残っていても main から作り直す
+            if [[ -n "$open_pr" ]]; then push=(git push --quiet "$remote" "$branch"); else push=(git push --quiet --force "$remote" "$branch"); fi
+            if "${push[@]}"; then break; fi
             if [[ $attempt == 3 ]]; then echo "::error::$branch に push できませんでした。" >&2; exit 1; fi
           done
 
-          existing_pr="$(gh pr list --repo "$GITHUB_REPOSITORY" \
-            --head "$GITHUB_REPOSITORY_OWNER:$branch" --base main --state open \
-            --json number --jq '.[0].number // empty')"
-          if [[ -n "$existing_pr" ]]; then
-            echo "Updated Homebrew cask PR #$existing_pr."
+          if [[ -n "$open_pr" ]]; then
+            echo "Updated Homebrew cask PR #$open_pr."
           else
             gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
-              --title "Update Homebrew cask to $version" \
-              --body "Updates the Homebrew cask and SHA-256 for the $version release."
+              --title "Update Homebrew casks" \
+              --body "Updates the Homebrew casks and SHA-256 to the latest releases."
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: homebrew-cask
-          path: dist/manifests/homebrew/Casks/meltype.rb
+          path: dist/manifests/homebrew/Casks/*.rb
           retention-days: 90
 
   packages:
-    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: publish
     uses: ./.github/workflows/packages.yml
-    with:
-      tag: ${{ github.ref_name }}
     secrets:
       APT_SIGNING_KEY_B64: ${{ secrets.APT_SIGNING_KEY_B64 }}
       APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}

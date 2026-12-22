@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// 公開版のリリースから、パッケージマネージャーに出すマニフェストを作る (winget・Homebrew)。
+// リリースから、パッケージマネージャーに出すマニフェストを作る (winget・Homebrew)。winget は正式版だけに使う。
 //   node packaging/make-manifests.ts <版> [Mac の zip] [Windows のインストーラー (setup.exe)]
 //   例: node packaging/make-manifests.ts 1.2.0 dist/Meltype-1.2.0-mac.zip dist/Meltype-1.2.0-setup.exe
 //   Homebrew だけ: node packaging/make-manifests.ts 1.2.0 dist/Meltype-1.2.0-mac.zip (release.yml がタグのときに作る)
@@ -106,23 +106,35 @@ ManifestVersion: 1.6.0
 // --homebrew で、入力ソースを切り替えず、手動で入れたアプリがあれば止め、配置したあとの登録・起動の失敗は
 // 警告にする (Homebrew は失敗した installer script が置いたアプリを戻さないため。くわしくは install.sh)。
 // 設定アプリ (Meltype Settings.app) は Launchpad に出すので、app で /Applications に入れる (--homebrew の install.sh は入れない)。
-if (macZip) {
-  const macName = path.basename(macZip);
+// cask は 2 つ: meltype は正式版だけ、meltype@pre は正式版とプレリリースの両方 (apt などのチャンネルと同じ。.github/workflows/packages.yml)。
+// 今の cask より古い版なら、release.yml が出さない (packaging/should-publish.sh)。
+// どちらも同じパスにインストールするので、互いに conflicts_with にする。
+const casks = (version.includes("-") ? [] : ["meltype"]).concat("meltype@pre");
+for (const cask of macZip ? casks : []) {
+  const macName = path.basename(macZip!);
+  const other = cask === "meltype" ? "meltype@pre" : "meltype";
   write(
-    "homebrew/Casks/meltype.rb",
-    `cask "meltype" do
+    `homebrew/Casks/${cask}.rb`,
+    `cask "${cask}" do
   version "${version}"
-  sha256 "${sha256(macZip)}"
+  sha256 "${sha256(macZip!)}"
 
   url "${release}/${macName.replace(version, "#{version}")}"
   name "Meltype"
   desc "${description}"
   homepage "${repo}"
-
+${
+  // livecheck の strategy にはプレリリースを含めて一番新しい版を見るものが無いので、meltype@pre には書かない (release.yml が更新する)
+  cask === "meltype"
+    ? `
   livecheck do
     url :url
     strategy :github_latest
   end
+`
+    : ""
+}
+  conflicts_with cask: "${other}"
 
   depends_on arch: :arm64
   depends_on macos: :ventura
@@ -150,7 +162,7 @@ if (macZip) {
   caveats <<~EOS
     初めてのときは、システム設定 → キーボード → 入力ソース →「編集…」→「+」→ 日本語 → Meltype を追加してください
     (出てこないときは、ログアウトしてログインし直してください)。
-    設定と学習データも消すときは brew uninstall --zap --cask meltype です。
+    設定と学習データも消すときは brew uninstall --zap --cask ${cask} です。
   EOS
 end
 `,

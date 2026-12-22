@@ -10,7 +10,7 @@ namespace Meltype.DevTools;
 /// 重みは書き換えない。出た結果を見て、人が重みを変えるか決める。
 /// 誤判定を直すときは、報告の例を品質テスト (QualityTests の Typing) に足してから流し、重みで直せるかを先に確かめる。
 /// 流すのは Typing だけで、単体テストは流さない。Typing は探索に使うので、Typing が全部通っても過適合していないとは言えない。
-/// 重みを変えたら、単体テストと --expect (issue-cases.tsv) でも確かめる。
+/// 重みを変えたら、単体テスト (Mozc で変換する ConversionCaseTests を含む) でも確かめる。
 /// </summary>
 internal static class WeightTuning
 {

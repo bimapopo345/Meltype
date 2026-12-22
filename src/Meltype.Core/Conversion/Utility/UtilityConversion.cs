@@ -38,6 +38,7 @@ internal sealed record UtilityContext(
     GitHubIssueTitles? GitHubTitles,
     Func<string?> OtherTipVersion,
     string? PrecedingText,
+    UserDictionary? UserDictionary,
     string? SelectionAtStart = null);
 
 internal enum UtilityPlacement
@@ -107,6 +108,8 @@ internal static class UtilityConversions
     /// <summary>ユーティリティ変換の一覧。いくつかが一致したら、この順に候補を並べる。</summary>
     internal static readonly ImmutableArray<IUtilityConversion> All =
     [
+        // 登録した語は、ほかの変換の候補より前
+        new RegisteredReadingConversion(),
         new BracketConversion(),
         new RepeatedPeriodsConversion(),
         new CalculatorConversion(),

@@ -2,24 +2,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Build a signed, single-version pacman repository for https://pkg.meltype.moe.
+# Build a signed, single-version pacman repository of the channel (stable or pre) for https://pkg.meltype.moe.
 # Signs the packages and the repository databases with the same key as the apt repository.
 # Usage: APT_SIGNING_KEY_B64=... APT_SIGNING_KEY_PASSPHRASE=... \
-#        bash linux/build-pacman-repository.sh <site-root> <.pkg.tar.zst>...
+#        bash linux/build-pacman-repository.sh <channel> <site-root> <.pkg.tar.zst>...
 # Takes meltype for x86_64 only (linux.yml has no aarch64 Arch Linux container to build it in).
 # Needs: pacman (repo-add), bsdtar, gpg
 set -euo pipefail
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <output root> <.pkg.tar.zst>..." >&2
+if [[ $# -lt 3 ]]; then
+  echo "Usage: $0 <stable|pre> <output root> <.pkg.tar.zst>..." >&2
   exit 2
 fi
 
-site_root="$1"
-shift
+# shellcheck source=repository-channel.sh source-path=SCRIPTDIR
+source "$(dirname "$0")/repository-channel.sh" "$1"
+site_root="$2"
+shift 2
 expected=(meltype.x86_64)
 declare -A packages_found=()
-arch_root="$site_root/arch"
+arch_root="$site_root/${channel_path}arch"
 rm -rf "${arch_root:?}"
 mkdir -p "$arch_root"
 
@@ -88,10 +90,11 @@ for dir in "$arch_root"/*/; do
   for pkg in "$dir"meltype-*.pkg.tar.zst; do
     sign "$pkg"
   done
-  repo-add "${dir}meltype.db.tar.gz" "$dir"meltype-*.pkg.tar.zst
-  # pacman downloads meltype.db and meltype.files, which repo-add makes as symlinks to the .tar.gz files.
+  # pacman downloads <section name in pacman.conf>.db, so the database is named after the channel.
+  repo-add "${dir}$channel_name.db.tar.gz" "$dir"meltype-*.pkg.tar.zst
+  # pacman downloads the .db and .files, which repo-add makes as symlinks to the .tar.gz files.
   # Replace them with the files because R2 has no symlinks.
-  for db in meltype.db meltype.files; do
+  for db in "$channel_name.db" "$channel_name.files"; do
     mv -f "$dir$db.tar.gz" "$dir$db"
     sign "$dir$db"
   done

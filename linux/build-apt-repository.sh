@@ -2,21 +2,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Build a signed, single-version apt repository for https://pkg.meltype.moe.
+# Build a signed, single-version apt repository of the channel (stable or pre) for https://pkg.meltype.moe.
 # Usage: APT_SIGNING_KEY_B64=... APT_SIGNING_KEY_PASSPHRASE=... \
-#        bash linux/build-apt-repository.sh <amd64.deb> <arm64.deb> <site-root>
+#        bash linux/build-apt-repository.sh <channel> <site-root> <amd64.deb> <arm64.deb>
 set -euo pipefail
 
-if [[ $# -ne 3 ]]; then
-  echo "Usage: $0 <amd64 .deb> <arm64 .deb> <output root>" >&2
+if [[ $# -ne 4 ]]; then
+  echo "Usage: $0 <stable|pre> <output root> <amd64 .deb> <arm64 .deb>" >&2
   exit 2
 fi
 
-debs=("$1" "$2")
-site_root="$3"
+# shellcheck source=repository-channel.sh source-path=SCRIPTDIR
+source "$(dirname "$0")/repository-channel.sh" "$1"
+site_root="$2"
+debs=("$3" "$4")
 declare -A architectures=()
 # Registered users depend on some of these paths; .github/workflows/packages.yml lists them.
-apt_root="$site_root/apt"
+apt_root="$site_root/${channel_path}apt"
 pool="$apt_root/pool/main/m/meltype"
 mkdir -p "$pool"
 find "$pool" -maxdepth 2 -type f -name 'meltype_*.deb' -delete

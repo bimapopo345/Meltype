@@ -3,6 +3,19 @@
 
 using System.Text.Json;
 using Meltype.Dictionary;
+using Meltype.Composition;
+using Meltype.Config;
+using Meltype.Conversion.Engines;
+using Meltype.Conversion.Utility;
+using Meltype.Conversion;
+using Meltype.Detection;
+using Meltype.Diagnostics;
+using Meltype.Ime;
+using Meltype.Input;
+using Meltype.Learning;
+using Meltype.Libraries.Chars;
+using Meltype.Notation;
+using static Meltype.DevTools.TypingHarness;
 
 namespace Meltype.Tests;
 
@@ -35,6 +48,18 @@ public static class UserDictionaryEditTests
         Assert.Equal("ごう", typed.ToHiragana("ごう"));
         foreach (var (input, expected) in new[] { (";ty", ";ty"), (";ka", ";ka"), ("ast", "ast"), ("Sig", "sig"), ("pr-template", "pr-template") })
             Assert.Equal(expected, typed.ToHiragana(input), input);
+    }
+
+    [Fact]
+    public static void ReadingThatCannotBeTyped_IsRefused()
+    {
+        // #3221: 全角の記号 (（) と「」は、打つと半角 (( [) の読みになるので、読みにしても当たらない
+        var dictionary = new UserDictionary(null, builtIn: false);
+        foreach (var reading in new[] { "（", "「", "Ａ", "記号" })
+            Assert.True(dictionary.Add(reading, "《") is not null, "断る: " + reading);
+        foreach (var reading in new[] { "(", "[", "かっこ", "カッコ", "ね。", ";ty" })
+            Assert.Equal(null, dictionary.Add(reading, "《"), "登録できる: " + reading);
+        Assert.Equal(0, dictionary.AddRange([new UserWord("（（", "《")]), "取り込みでも飛ばす");
     }
 
     [Fact]
@@ -109,4 +134,14 @@ public static class UserDictionaryEditTests
         string.Join(" ", response.RootElement.GetProperty("words").EnumerateArray().Select(w => $"{w.GetProperty("reading").GetString()}:{w.GetProperty("word").GetString()}:{w.GetProperty("pos").GetString()}"));
 
     private static JsonDocument Handle(string directory, string request) => JsonDocument.Parse(UserDictionaryRequests.Handle(directory, request));
+
+    // #710
+    [Fact]
+    public static void UserDictionaryAcceptsOneCharacterReading()
+    {
+        var dictionary = new UserDictionary(null);
+        Assert.True(dictionary.Add("お", "お父さん") is null, "1 文字の読みも登録できる");
+        Assert.True(dictionary.Add("", "記") is not null, "空の読みは登録できない");
+        Assert.Equal("お父さん", dictionary.EngineWords().Words.Single(w => w.Reading == "お").Word, "Mozc に渡す");
+    }
 }

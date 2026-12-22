@@ -180,6 +180,16 @@ internal sealed class CompositionWindow : PopupForm
     /// <summary>「もしかして」の行の高さ。</summary>
     private int SuggestionHeight => _candidateFont.Height + 10;
 
+    /// <summary>打ったキーの行の高さ (無ければ 0)。</summary>
+    private int TypedHeight(CompositionView view) => view.Typed is { Length: > 0 } ? _hintFont.Height + 2 : 0;
+
+    /// <summary>
+    /// 変換ボックスの上の端から候補の一覧の上の端まで (入力行・打ったキー・もしかして)。
+    /// 描くとき・大きさを測るとき・意味の枠を置くときで同じ値を使う (意味の枠だけ打ったキーの行を足し忘れて 1 行上にずれた: #2351)。
+    /// </summary>
+    private int ListTop(CompositionView view) =>
+        8 + _textFont.Height + 8 + TypedHeight(view) + (view.Suggestion is null ? 0 : SuggestionHeight);
+
     /// <summary>候補の一覧に一度に出す数 (Microsoft IME と同じく 9 個)。</summary>
     private const int PageSize = 9;
 
@@ -217,7 +227,7 @@ internal sealed class CompositionWindow : PopupForm
     {
         if (_meaningPopup is null) return;
         var row = Math.Max(0, view.SelectedIndex) % PageSize;
-        var y = Top + 8 + _textFont.Height + 8 + (view.Suggestion is null ? 0 : SuggestionHeight) + row * (_candidateFont.Height + 4) - 4;
+        var y = Top + ListTop(view) + row * (_candidateFont.Height + 4) - 4;
         var size = _meaningPopup.Size;
         var screen = Screen.FromControl(this).WorkingArea;
         var x = Right + 4;
@@ -290,17 +300,9 @@ internal sealed class CompositionWindow : PopupForm
             var clausesWidth = clauses.Sum(c => TextRenderer.MeasureText(g, c, _textFont, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width + 4);
             width = Math.Max(width, clausesWidth + 20);
         }
-        var height = _textFont.Height + 16;
-        if (view.Typed is { Length: > 0 } typed)
-        {
-            width = Math.Max(width, TextRenderer.MeasureText(g, typed, _hintFont).Width + 20);
-            height += _hintFont.Height + 2;
-        }
-        if (view.Suggestion is { } suggestion)
-        {
-            width = Math.Max(width, TextRenderer.MeasureText(g, suggestion, _candidateFont).Width + 32);
-            height += SuggestionHeight;
-        }
+        var height = ListTop(view);
+        if (view.Typed is { Length: > 0 } typed) width = Math.Max(width, TextRenderer.MeasureText(g, typed, _hintFont).Width + 20);
+        if (view.Suggestion is { } suggestion) width = Math.Max(width, TextRenderer.MeasureText(g, suggestion, _candidateFont).Width + 32);
         var (items, _, _) = List(view);
         if (items.Count > 0)
         {
@@ -380,7 +382,7 @@ internal sealed class CompositionWindow : PopupForm
         {
             // 打ったキー (設定「打ったキーを表示」): 打ち間違いに気づけるように、文字の下に小さく出す
             TextRenderer.DrawText(g, typed, _hintFont, new Point(10, y - 2), _palette.Hint, TextFormatFlags.NoPrefix);
-            y += _hintFont.Height + 2;
+            y += TypedHeight(view);
         }
 
         if (view.Suggestion is { } suggestion)
@@ -390,9 +392,9 @@ internal sealed class CompositionWindow : PopupForm
             using (var fill = new SolidBrush(Color.FromArgb(70, _palette.SuggestionEdge))) g.FillRectangle(fill, box);
             using (var edge = new Pen(_palette.SuggestionEdge)) g.DrawRectangle(edge, box);
             TextRenderer.DrawText(g, suggestion, _candidateFont, new Point(12, y + 1), _palette.SuggestionText, TextFormatFlags.NoPrefix);
-            y += SuggestionHeight;
         }
 
+        y = ListTop(view);
         var (items, selectedItem, numbered) = List(view);
         if (items.Count > 0)
         {

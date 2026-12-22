@@ -29,3 +29,7 @@
 日清	CLASS PROPER_NOUN	READING にっしん
 # に足す を動詞で登録すると 顔が似たスイカ の区切りまで変わるので、終助詞を含む言い方に限る (#1671)。
 に足すね	CLASS INTERJECTION	READING にたすね
+# kuttonnnenn が クットン年 になっていた (#1574)
+食っとんねん	CLASS INTERJECTION	READING くっとんねん
+# dounikasitaisunee の したいすねえ が した椅子姉 になっていた (#1322)
+したいすねえ	CLASS INTERJECTION	READING したいすねえ

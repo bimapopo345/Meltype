@@ -8,3 +8,7 @@
 鯖主	CLASS NOUN	READING さばぬし
 # Zenzai が 決しておく にする (Mozc だけなら 消しておく)
 消しておく	CLASS VERB_GODAN_K	READING けしておく
+# Zenzai が 下車前と向こう にする (#3199。Mozc だけなら 下車前途無効)
+下車前途無効	CLASS NOUN	READING げしゃぜんとむこう
+# Zenzai が あごでは絵を追う にする (#2976。Mozc だけなら 顎で蠅を追う)
+顎で蠅を追う	CLASS NOUN	READING あごではえをおう

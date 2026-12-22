@@ -1,0 +1,40 @@
+# Zenzai の llama-server をランナーの CPU 向けにビルドして native/zenzai/bin/linux-<版>/ に、zenz のモデルを native/zenzai/cache/ に置き、
+# 環境変数 MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL に設定する。
+# コンテナ (NATIVE_ASSET・NATIVE_MANYLINUX_IMAGE) は linux-mozc が設定するので、linux-mozc の後に使う。
+# linux-native・core.yml (core) が使う。
+name: linux-zenzai
+description: Build llama-server for Linux and fetch the zenz model
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: llama-cache
+      with:
+        path: native/zenzai/bin
+        key: llama-server-manylinux_2_34-${{ env.NATIVE_ASSET }}-${{ hashFiles('native/zenzai/zenzai.env', 'native/zenzai/build-llama-server.sh') }}
+    # Zenzai の llama-server も、Mozc (mozc_server) と同じ manylinux のコンテナでビルドする (llama.cpp の Ubuntu 向けのビルドは RHEL 9 系・Debian 12 で動かない)
+    - name: Build llama-server
+      if: steps.llama-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp/home -v "$PWD:/repo" -w /repo \
+          "$NATIVE_MANYLINUX_IMAGE" \
+          native/zenzai/build-llama-server.sh
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: native/zenzai/cache/*.gguf
+        key: zenz-${{ hashFiles('native/zenzai/zenzai.env') }}
+    # native/build-core-linux.sh も、ハッシュが合えばこのモデルを取り直さずに同梱する
+    - name: zenz model
+      shell: bash
+      run: |
+        source native/zenzai/zenzai.env
+        model="native/zenzai/cache/$ZENZ_NAME"
+        if [[ ! -f "$model" ]]; then
+          mkdir -p native/zenzai/cache
+          curl -fsSL --retry 3 -o "$model" "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/$ZENZ_COMMIT/ggml-model-Q5_K_M.gguf"
+        fi
+        echo "$ZENZ_SHA256  $model" | sha256sum -c -
+        echo "MELTYPE_ZENZAI_SERVER=$PWD/native/zenzai/bin/linux-$LLAMA_BUILD/llama-server" >> "$GITHUB_ENV"
+        echo "MELTYPE_ZENZAI_MODEL=$PWD/$model" >> "$GITHUB_ENV"

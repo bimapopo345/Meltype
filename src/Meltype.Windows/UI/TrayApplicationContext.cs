@@ -77,7 +77,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
         // 状態の表示 (Zenzai の状態は時間で変わる) は、アイコンに乗せたときに作り直す
         _tray.MouseMove += (_, _) => UpdateStatus();
-        _updater = new Updater(() => !AppPaths.IsPortable && _engine.Settings.AutoUpdate, () => Prerelease);
+        _updater = new Updater(() => InstallSources.Current == InstallSource.WindowsInstaller && _engine.Settings.AutoUpdate, () => Prerelease);
         _updater.Ready += OnUpdateReady;
         UpdateStatus();
         // 前回の更新に失敗していたら知らせる (設定「通知を表示」にかかわらず。入力を止めないように、ダイアログではなく通知にする)

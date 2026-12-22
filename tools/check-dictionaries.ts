@@ -195,7 +195,7 @@ const dictionaries: Record<string, Config> = {
     ]),
   },
   "did-you-mean.txt": {
-    format: tabbed(1, 2, (fields) =>
+    format: tabbed(2, 2, (fields) =>
       fields.map((f) => (kana.test(f) ? null : `「${f}」がかなでない`)),
     ),
   },

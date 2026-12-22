@@ -265,6 +265,47 @@ sudo dnf upgrade --refresh
 
 リポジトリを登録せずにファイルから入れたときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から新しいファイルをダウンロードして、入れたときと同じコマンドで入れます。
 
+<a name="プレリリース版"></a>
+
+### プレリリース版
+
+プレリリース版は、正式版の前に試してもらうための版で、不具合や動作の不安定さが含まれることがあります。プレリリース版のリポジトリ (`https://pkg.meltype.moe/pre/`) に切り替えると、上の更新のコマンドで、プレリリース版と正式版のうち新しいほうに更新されます。公開鍵は正式版のリポジトリと同じです。
+
+```bash
+# Ubuntu / Debian
+sudo sed -i 's#pkg.meltype.moe/apt#pkg.meltype.moe/pre/apt#' /etc/apt/sources.list.d/meltype.sources
+sudo apt update && sudo apt upgrade
+
+# Fedora (RHEL 9 系は sudo dnf config-manager --add-repo https://pkg.meltype.moe/pre/rpm/meltype-pre.repo)
+sudo dnf config-manager addrepo --from-repofile=https://pkg.meltype.moe/pre/rpm/meltype-pre.repo
+sudo dnf upgrade
+
+# Arch Linux
+sudo sed -i 's#^\[meltype\]$#[meltype-pre]#; s#pkg.meltype.moe/arch/#pkg.meltype.moe/pre/arch/#' /etc/pacman.conf
+sudo pacman -Syu
+
+# fcitx5 の Flatpak
+flatpak remote-add --if-not-exists meltype-pre https://pkg.meltype.moe/pre/flatpak/meltype.flatpakrepo
+flatpak install --reinstall meltype-pre org.fcitx.Fcitx5.Addon.Meltype
+```
+
+正式版のリポジトリに戻すときは、次のコマンドを実行します。apt・dnf・pacman は、今のプレリリース版より新しい正式版が出たときに、正式版に更新されます。
+
+```bash
+# Ubuntu / Debian
+sudo sed -i 's#pkg.meltype.moe/pre/apt#pkg.meltype.moe/apt#' /etc/apt/sources.list.d/meltype.sources
+
+# Fedora・RHEL 9 系
+sudo rm /etc/yum.repos.d/meltype-pre.repo
+
+# Arch Linux
+sudo sed -i 's#^\[meltype-pre\]$#[meltype]#; s#pkg.meltype.moe/pre/arch/#pkg.meltype.moe/arch/#' /etc/pacman.conf
+
+# fcitx5 の Flatpak (すぐに正式版に入れ直す)
+flatpak install --reinstall meltype org.fcitx.Fcitx5.Addon.Meltype
+flatpak remote-delete meltype-pre
+```
+
 <a name="使い方"></a>
 
 ## 使い方

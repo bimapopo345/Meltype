@@ -1,5 +1,5 @@
 # 判定・変換のコア (Meltype.Core) と辞書のチェック。Windows 版のビルドとテストは windows.yml。
-#   core         … いつも: Meltype.Core のテストを Linux で流す。main の必須チェック
+#   core         … いつも: Meltype.Core のテストを Linux で流す。本物の Mozc・llama-server・zenz のモデルで動かすテスト (RealZenz_*) も流す。main の必須チェック
 #   辞書の形式   … dictionaries/ か tools/ が変わったとき: 読めない行・ひらがなでない読み・重複など。tools/ のテストも流す
 #   精度の比較   … Pull Request・マージキューの統合結果とそのベースの精度の例 (--accuracy) を比べ、新しく外れた例があれば失敗。main の必須チェック
 #                  期待の無い例 (よく使う語の判定) は、main から結果が変わった例を一覧にする (参考。失敗にはしない)
@@ -34,7 +34,10 @@ defaults:
 jobs:
   core:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Mozc・llama-server のキャッシュが無ければ、初めからビルドする
+    timeout-minutes: 90
+    env:
+      MELTYPE_MOZC: ${{ github.workspace }}/native/mozc/bin/linux/mozc_server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,8 +45,15 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
+      - uses: ./.github/actions/linux-mozc
+      - uses: ./.github/actions/linux-zenzai
       - name: Test
-        run: dotnet test --project src/Meltype.Core.Tests -c Release
+        run: |
+          # RealZenz_* は環境変数が無いと skip になるので、環境変数の指すファイルがあるかを先に確かめる
+          test -x "$MELTYPE_MOZC"
+          test -x "$MELTYPE_ZENZAI_SERVER"
+          test -f "$MELTYPE_ZENZAI_MODEL"
+          dotnet test --project src/Meltype.Core.Tests -c Release
       - name: Linux Unicode key mapping (without IBus)
         run: python3 linux/tests/test_virtual_key.py
       # Mozc-UT の辞書の統合 (native/mozc/merge-ut-dictionary.py)。本物の Mozc も Mozc-UT の辞書も要らない。
@@ -180,7 +190,8 @@ jobs:
             unset MELTYPE_MOZC
           fi
           # Pull Request の例も確かめる (Pull Request で足した例も比べる)
-          dotnet run --project ".base/src/Meltype.Core.DevTools" -c Release --no-build -- --accuracy "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/pr-first.json"
+          # DevTools は例のファイルを作業フォルダーからの相対パスで読むので、ベースのフォルダーで動かす
+          (cd .base && dotnet run --project src/Meltype.Core.DevTools -c Release --no-build -- --accuracy "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/pr-first.json")
           # フラグの名前を変えたときなど、結果が無いまま比べずに成功にしない (#1842)
           if [ ! -f "$RUNNER_TEMP/base.json" ]; then
             echo "::error::main ($BASE) の --accuracy が結果を出しませんでした"

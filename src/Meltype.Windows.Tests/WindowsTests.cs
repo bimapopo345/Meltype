@@ -596,6 +596,39 @@ public static class WindowsTests
     }
 
     [StaFact]
+    public static void Meaning_IsPlacedAtSelectedCandidateRow()
+    {
+        // 打ったキーの行を出していると、意味の枠だけがその行の分だけ上にずれていた (#2351)
+        using var window = new CompositionWindow();
+        foreach (var (typed, suggestion) in new (string?, string?)[] { (null, null), ("kawa", null), ("kawa", "かわ") })
+        {
+            var view = new CompositionView("川", ["川", "河", "皮", "革"], 2, true, "", ["川"], 0, Meaning: "皮膚", Suggestion: suggestion, Typed: typed);
+            window.ShowView(view, new Point(100, 100));
+            var popup = WaitForMeaning();
+            using var image = new Bitmap(window.Width, window.Height);
+            window.DrawToBitmap(image, new Rectangle(0, 0, window.Width, window.Height));
+            // 選んでいる候補の背景は左の端 (x = 4 から) まで塗る。x = 5 の列にはほかに何も描かない
+            var background = image.GetPixel(5, 2);
+            var highlightTop = Enumerable.Range(3, image.Height - 6).First(y => image.GetPixel(5, y) != background);
+            var popupTop = popup.Top - window.Top;
+            Assert.True(Math.Abs(popupTop - highlightTop) <= 4, $"打ったキー {typed ?? "なし"}・もしかして {suggestion ?? "なし"}: 意味の枠 {popupTop} と選んでいる候補 {highlightTop}");
+            window.Hide();
+        }
+
+        static Form WaitForMeaning()
+        {
+            var deadline = DateTime.UtcNow.AddMilliseconds(SessionResult.MeaningDelayMs + 3000);
+            while (DateTime.UtcNow < deadline)
+            {
+                Application.DoEvents();
+                if (Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.GetType().Name == "MeaningPopup" && f.Visible) is { } popup) return popup;
+                Thread.Sleep(20);
+            }
+            throw new TimeoutException("意味の枠が出ない");
+        }
+    }
+
+    [StaFact]
     public static void LongInput_ShowsCaretAndSelectedClause()
     {
         // 変換ボックスの幅の上限 (900px) を超えると、右側のキャレットと選択中の文節が見えなかった (#2249)

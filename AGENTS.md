@@ -111,6 +111,7 @@ dotnet build Meltype.sln
 # コアのテスト（Linux / macOS / Windows どれでも。xUnit）
 dotnet test --project src/Meltype.Core.Tests
 dotnet test --project src/Meltype.Core.Tests --filter-class '*TypingKeysTests' # クラスの名前で絞る (--filter-method でメソッドの名前)
+MELTYPE_MOZC="$PWD/native/mozc/bin/linux/mozc_server" dotnet test --project src/Meltype.Core.Tests --filter-class '*ConversionCaseTests' # Mozc の変換の例 (MELTYPE_MOZC が無いと skip)
 
 # Windows 専用のテストも含めたすべてのテスト（Windows）
 dotnet test --solution Meltype.sln
@@ -121,7 +122,6 @@ dotnet run --project src/Meltype.Core.DevTools -- --repro kyouhagoogle enter # �
 dotnet run --project src/Meltype.Core.DevTools -- --repro 26niti space --learn "niti → （日）" # 先に学習させてから打つ
 dotnet run --project src/Meltype.Core.DevTools -- --explain konnichiwa hello # 1文字ずつの判定理由
 dotnet run --project src/Meltype.Core.DevTools -- --segments kyouhagoogle # 単位と英日区間分け
-dotnet run --project src/Meltype.Core.DevTools -- --expect src/Meltype.Core.DevTools/data/issue-cases.tsv out.json # 報告された誤変換
 dotnet run --project src/Meltype.Core.DevTools -- --version
 
 # 辞書を変更したとき (dictionaries/words/ と dictionaries/special/ の語の辞書の形式のファイルは WordDictionaryTests、dictionaries/special/ のほかのファイルは check-dictionaries.ts が検査する)
@@ -129,14 +129,14 @@ node tools/check-dictionaries.ts
 dotnet test --project src/Meltype.Core.Tests --filter-class '*WordDictionaryTests'
 ```
 
-`--repro`・`--perf`・`--accuracy` など打って変換するコマンドは `mozc_server` を使う。`node tools/fetch-mozc.ts` で取得するか、環境変数 `MELTYPE_MOZC` で指定する。`mozc.patch`・`MOZC_COMMIT` を変えたときと、`dictionaries/words/` の変更を手元の Mozc の変換で確かめるとき (`dictionaries/words/` の変更は公開版の `mozc_server` (`mozc.data`) には入っていない) は、`native/mozc/build-mozc.sh` でビルドしたものを指定する。判定だけで打つならコマンドの前に `--judge-only` を付ける。`--repro` は、`MELTYPE_ZENZAI_SERVER` (llama-server) と `MELTYPE_ZENZAI_MODEL` (zenz の .gguf) も指定すると、Zenzai も使って打った結果を `zenzai` に出力する。どちらもリリースに同梱の `zenzai/` にある。
+`--repro`・`--perf` など打って変換するコマンドは `mozc_server` を使う。`node tools/fetch-mozc.ts` で取得するか、環境変数 `MELTYPE_MOZC` で指定する。`mozc.patch`・`MOZC_COMMIT` を変えたときと、`dictionaries/words/` の変更を手元の Mozc の変換で確かめるとき (`dictionaries/words/` の変更は公開版の `mozc_server` (`mozc.data`) には入っていない) は、`native/mozc/build-mozc.sh` でビルドしたものを指定する。判定だけで打つならコマンドの前に `--judge-only` を付ける。`--repro` は、`MELTYPE_ZENZAI_SERVER` (llama-server) と `MELTYPE_ZENZAI_MODEL` (zenz の .gguf) も指定すると、Zenzai も使って打った結果を `zenzai` に出力する。どちらもリリースに同梱の `zenzai/` にある。
 
 その他のフラグ（`--perf`・`--accuracy`・`--henkan` など）は `src/Meltype.Core.DevTools/Program.cs` のコメントを参照する。
 
 変更の前と後の比較:
 
 - 性能: main とブランチで `--perf` を交互に 2 回ずつ動かし、`--perf-compare` の表を PR に貼る ([src/Meltype.Core.DevTools/PERFORMANCE.md](src/Meltype.Core.DevTools/PERFORMANCE.md))
-- 精度: チェック「精度の比較」が、品質テスト・`issue-cases.tsv` の例 (Mozc で変換)・よく使う語の判定を `--accuracy` で main と比べる。手元での比べ方は [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md#精度の比較)
+- 精度: チェック「精度の比較」が、品質テスト・よく使う語の判定を `--accuracy` で main と比べる。手元での比べ方は [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md#精度の比較)
 
 ## 作業前の準備
 
@@ -197,14 +197,16 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 
 `nix` (Nix の flake のビルド) は、Core・設定アプリ・辞書を変えた PR では走らず、main への push で走る。NuGet の PackageReference を変えると main の `nix` が失敗するので、Nix があれば同じ PR で [nix/AGENTS.md](nix/AGENTS.md) の手順で `deps.json` を作り直す。Nix が無ければ作り直さずに出してよい (main で失敗したら、Nix を使う人が直す)。
 
-判定・変換を変更したら、次をテストに追加する。
+判定・変換のコードを変更したときと、辞書に足した語がほかの語や英日の区切りと競合するとき (`saiseiseiwo` が `再生性を` になる) は、次をテストに追加する。
 
 - 報告された例
 - 偽陽性になりそうな似た入力（`midi` を英語にする修正 (#1122) に対して `midika` → `身近` (#1179) など）
 
-報告された例は `src/Meltype.Core.DevTools/data/issue-cases.tsv` にも `打ったもの<Tab>期待する結果` の形で追加する。
+報告された例は `src/Meltype.Core.Tests/Typing/ConversionCases/` に、この PR で直した挙動の名前の新しい TSV を作り、`打ったもの<Tab>期待する結果` の形で書く (既存の TSV に足すと、ほかの PR とコンフリクトする。[src/Meltype.Core.Tests/AGENTS.md](src/Meltype.Core.Tests/AGENTS.md#tsv-の例の足し方))。
 
-PR の実装で満たせない期待はテストにしない。残すならコメントに書く。
+競合の無い語を辞書に足すだけの PR では、テストを足さず、PR の本文の「期待する打鍵と変換」に例を書く (チェック「報告の再現」が確かめる)。
+
+PR の実装で満たせない変換の期待は `*.skip.tsv` に置く。ほかのテストでは、満たせない期待をテストにしない。残すならコメントに書く。
 
 テストを通すために実装を曲げない。既存のテストのケースが仕様として説明できないなら、実装を合わせずにテストを修正し、PR にそう書く。
 

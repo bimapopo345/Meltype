@@ -67,7 +67,7 @@ internal static class WelcomeWindow
     private static Border Section(string title, ref int index)
     {
         var pink = index++ % 2 == 0;
-        var text = Themed(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.Bold }, TextBlock.ForegroundProperty, pink ? "MeltNotesSecondaryInk" : "MeltNotesPrimaryInk");
+        var text = Themed(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.Bold }, TextBlock.ForegroundProperty, pink ? "MeltSecondaryInk" : "MeltPrimaryInk");
         return Themed(new Border
         {
             Child = text,
@@ -75,7 +75,7 @@ internal static class WelcomeWindow
             Padding = new Thickness(10, 3),
             Margin = new Thickness(0, 6, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Left,
-        }, Border.BackgroundProperty, pink ? "MeltNotesSecondarySoft" : "MeltNotesPrimarySoft");
+        }, Border.BackgroundProperty, pink ? "MeltSecondarySoft" : "MeltPrimarySoft");
     }
 
     private static TextBlock Paragraph(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
@@ -90,12 +90,12 @@ internal static class WelcomeWindow
             var row = table.RowDefinitions.Count - 1;
             var label = Themed(new Border
             {
-                Child = Themed(new TextBlock { Text = key, FontFamily = new FontFamily("monospace"), FontWeight = FontWeight.Bold }, TextBlock.ForegroundProperty, "MeltNotesPrimaryInk"),
+                Child = Themed(new TextBlock { Text = key, FontFamily = new FontFamily("monospace"), FontWeight = FontWeight.Bold }, TextBlock.ForegroundProperty, "MeltPrimaryInk"),
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(8, 3),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Top,
-            }, Border.BackgroundProperty, "MeltNotesPrimarySoft");
+            }, Border.BackgroundProperty, "MeltPrimarySoft");
             var text = new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetRow(label, row);
             Grid.SetRow(text, row);

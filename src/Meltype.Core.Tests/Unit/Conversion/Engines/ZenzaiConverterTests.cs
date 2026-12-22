@@ -657,7 +657,7 @@ public static class ZenzaiConverterTests
     }
 
     [Fact]
-    public static void Issue1152_ShowsWhetherZenzaiAnswered()
+    public static void ShowsWhetherZenzaiAnswered()
     {
         // #1152: Zenzai が答えたかを、変換ボックスとトレイに出す
         using var server = new FakeServer { Answer = _ => "日本語を書く" };
@@ -910,15 +910,24 @@ public static class ZenzaiConverterTests
     private static string Joined(IReadOnlyList<ConversionClause>? clauses) => clauses is null ? "(null)" : string.Join("|", clauses.Select(c => $"{c.Reading}→{c.Text}"));
 
     /// <summary>
-    /// 本物の llama-server と zenz のモデルがあるときだけ動かす (環境変数 MELTYPE_ZENZAI_SERVER と MELTYPE_ZENZAI_MODEL)。
+    /// 本物の llama-server・zenz のモデル・Mozc (環境変数 MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL・MELTYPE_MOZC)。無ければテストを skip する (CI の core が用意する)。
+    /// </summary>
+    private static (string Server, string Model, string Mozc) RealEngines()
+    {
+        var server = Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_SERVER");
+        var model = Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_MODEL");
+        var mozc = Environment.GetEnvironmentVariable("MELTYPE_MOZC");
+        Assert.SkipWhen(string.IsNullOrEmpty(server) || string.IsNullOrEmpty(model) || string.IsNullOrEmpty(mozc), "MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL・MELTYPE_MOZC が無い");
+        return (server, model, mozc);
+    }
+
+    /// <summary>
     /// zenz の前処理 (gpt2-small-japanese-char) は本家の llama.cpp に無いが、起動するときに gpt-2 に差し替えて読む (本家の b11719 と zenz-v3.1-small で確かめた)。
     /// </summary>
     [Fact]
     public static void RealZenz_ConvertsWhenAvailable()
     {
-        if (Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_SERVER") is not { Length: > 0 } server ||
-            Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_MODEL") is not { Length: > 0 } model ||
-            Environment.GetEnvironmentVariable("MELTYPE_MOZC") is not { Length: > 0 } mozcServer) return;
+        var (server, model, mozcServer) = RealEngines();
         using var records = new TempDirectory();
         using var mozc = new MozcConverter(new MozcServer(mozcServer, records.File("mozc")));
         using var zenzai = new ZenzaiConverter(server, model, records.Path, mozc, timeoutMs: 5000);
@@ -946,9 +955,7 @@ public static class ZenzaiConverterTests
     [Fact]
     public static void RealZenz_ConvertsOnlyTheCurrentReading()
     {
-        if (Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_SERVER") is not { Length: > 0 } server ||
-            Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_MODEL") is not { Length: > 0 } model ||
-            Environment.GetEnvironmentVariable("MELTYPE_MOZC") is not { Length: > 0 } mozcServer) return;
+        var (server, model, mozcServer) = RealEngines();
         using var records = new TempDirectory();
         using var mozc = new MozcConverter(new MozcServer(mozcServer, records.File("mozc")));
         using var zenzai = new ZenzaiConverter(server, model, records.Path, mozc, timeoutMs: 5000);

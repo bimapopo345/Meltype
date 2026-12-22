@@ -190,3 +190,19 @@ index 1fa9e25..86d89b7 100644
  
 -#endif  // __linux__
 +#endif  // __linux__ || __APPLE__
+diff --git a/src/session/session_server.cc b/src/session/session_server.cc
+index 8a50a0b..da4069b 100644
+--- a/src/session/session_server.cc
++++ b/src/session/session_server.cc
+@@ -69,8 +69,9 @@ SessionServer::SessionServer()
+     : IPCServer(kSessionName, kNumConnections, kTimeOut),
+       session_handler_(
+           std::make_unique<SessionHandler>(EngineFactory::Create().value())) {
+-  // start session watch dog timer
+-  session_handler_->StartWatchDog();
++  // Meltype: the watch dog is not started. It connects only to the mozc_server
++  // in Mozc's own install directory, so with Meltype's mozc_server its Cleanup
++  // and pings always fail and it aborts the server after 3 minutes (#3281).
+ 
+   // Send a notification event to the UI.
+   NamedEventNotifier notifier(kEventName);

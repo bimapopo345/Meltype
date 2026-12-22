@@ -23,14 +23,16 @@ public static class MisspellingTests
     }
 
     [Fact]
-    public static void Misspelling_ListedPairsAndSpellingVariants()
+    public static void Misspelling_OnlyListedPairs()
     {
         foreach (var (typed, right) in new[]
         {
             ("shumire-shon", "シミュレーション"),
             ("komyunike-shon", null),
             ("kominyuke-shon", "コミュニケーション"),
-            ("bure-suretto", "ブレスレット"),
+            ("bure-suretto", null),
+            ("pasuwa-dotte", null),
+            ("janpu", null),
             ("figiasuke-to", "フィギュア"),
             ("kyouhaiitenki", null),
             ("buresurettowokau", null),

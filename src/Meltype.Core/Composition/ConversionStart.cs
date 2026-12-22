@@ -41,7 +41,6 @@ internal static class ConversionStart
         {
             null => null,
             StartedSentence.Fixed { Utility: var utility } => KeepChoice(input, new Conversion([utility], trigger, preferJapanese), utility),
-            StartedSentence.Registered { Word: var word } => new Conversion([word], trigger, preferJapanese),
             StartedSentence.Built { Clauses: var built } => KeepChoices(input, env, built, trigger, preferJapanese),
             var other => throw new InvalidOperationException($"不明な StartedSentence: {other}"),
         };

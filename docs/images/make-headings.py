@@ -128,8 +128,9 @@ def sub(text, theme, out, size=30):
     open(out, "w", encoding="utf-8").write(svg)
 
 
-# OS の名前のタグ (リリースノートの箇条書きの頭に置く)。白い文字が読める濃さにする
-TAG_COLORS = {"windows": "#1679b8", "windows-ime": "#1679b8", "mac": "#cf386f", "mac-linux": "#8a52b5", "linux": "#5674dc", "android": "#1b7f60", "tty": "#5d6984"}
+# OS の名前のタグ (リリースノートの箇条書きの頭に置く)。設定アプリ・Web サイトのタグと同じ Meltype カラーパレット (docs/dev/VISUAL_DESIGN.md) の
+# ライトの …Ink の色を地にし、白い文字を載せる (GitHub はライトとダークで同じ画像を出すので、淡い地に濃い文字にはできない)
+TAG_COLORS = {"windows": "#09699c", "windows-ime": "#09699c", "mac": "#a52c60", "mac-linux": "#a52c60", "linux": "#3f5bbe", "android": "#17694f", "tty": "#4f5a73"}
 
 def tag(text, color, out, size=13):
     """タグ: 角の丸い地に白い文字。本文の 1 行 (24px) の真ん中に来るよう、上下に 2px 空ける。"""

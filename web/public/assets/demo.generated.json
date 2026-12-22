@@ -1,0 +1,419 @@
+[
+  {
+    "keys": "kyouhagoogledekensaku",
+    "app": "メモ帳",
+    "note": "英単語は英字のまま、日本語は打つそばから漢字に",
+    "context": "",
+    "frames": [
+      {
+        "committed": "",
+        "composing": "k"
+      },
+      {
+        "committed": "",
+        "composing": "ky"
+      },
+      {
+        "committed": "",
+        "composing": "きょ"
+      },
+      {
+        "committed": "",
+        "composing": "今日"
+      },
+      {
+        "committed": "",
+        "composing": "今日h"
+      },
+      {
+        "committed": "",
+        "composing": "今日は"
+      },
+      {
+        "committed": "",
+        "composing": "今日hag"
+      },
+      {
+        "committed": "",
+        "composing": "今日は五"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoo"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoog"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogl"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogle"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogled"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleで"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleでk"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogledeke"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleで県"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleで県s"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleで検査"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleで検査k"
+      },
+      {
+        "committed": "",
+        "composing": "今日はgoogleで検索"
+      }
+    ],
+    "committed": "今日はgoogleで検索"
+  },
+  {
+    "keys": "ashitanomeetingwotsuika",
+    "app": "Slack",
+    "note": "日本語の文の中の英単語だけが英字に",
+    "context": "",
+    "frames": [
+      {
+        "committed": "",
+        "composing": "あ"
+      },
+      {
+        "committed": "",
+        "composing": "as"
+      },
+      {
+        "committed": "",
+        "composing": "ash"
+      },
+      {
+        "committed": "",
+        "composing": "足"
+      },
+      {
+        "committed": "",
+        "composing": "足t"
+      },
+      {
+        "committed": "",
+        "composing": "明日"
+      },
+      {
+        "committed": "",
+        "composing": "足たん"
+      },
+      {
+        "committed": "",
+        "composing": "明日の"
+      },
+      {
+        "committed": "",
+        "composing": "明日のm"
+      },
+      {
+        "committed": "",
+        "composing": "明日の目"
+      },
+      {
+        "committed": "",
+        "composing": "明日のメエ"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeet"
+      },
+      {
+        "committed": "",
+        "composing": "明日のめ愛知"
+      },
+      {
+        "committed": "",
+        "composing": "明日のメエちん"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeeting"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingw"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingを"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingwot"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingをts"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingwotす"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingをつい"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingをついk"
+      },
+      {
+        "committed": "",
+        "composing": "明日のmeetingを追加"
+      }
+    ],
+    "committed": "明日のmeetingを追加"
+  },
+  {
+    "keys": "konohonhaatsui",
+    "app": "メモ帳",
+    "note": "前の語に合わせて漢字を選ぶ",
+    "context": "",
+    "frames": [
+      {
+        "committed": "",
+        "composing": "k"
+      },
+      {
+        "committed": "",
+        "composing": "こ"
+      },
+      {
+        "committed": "",
+        "composing": "根"
+      },
+      {
+        "committed": "",
+        "composing": "この"
+      },
+      {
+        "committed": "",
+        "composing": "このh"
+      },
+      {
+        "committed": "",
+        "composing": "この穂"
+      },
+      {
+        "committed": "",
+        "composing": "この本"
+      },
+      {
+        "committed": "",
+        "composing": "この本h"
+      },
+      {
+        "committed": "",
+        "composing": "この本は"
+      },
+      {
+        "committed": "",
+        "composing": "この本は亜"
+      },
+      {
+        "committed": "",
+        "composing": "この本はat"
+      },
+      {
+        "committed": "",
+        "composing": "この本はats"
+      },
+      {
+        "committed": "",
+        "composing": "この本歯厚"
+      },
+      {
+        "committed": "",
+        "composing": "この本は厚い"
+      }
+    ],
+    "committed": "この本は厚い"
+  },
+  {
+    "keys": "I want to go to the park",
+    "app": "Discord",
+    "note": "英文はそのまま入る",
+    "context": "",
+    "frames": [
+      {
+        "committed": "",
+        "composing": "I"
+      },
+      {
+        "committed": "I ",
+        "composing": ""
+      },
+      {
+        "committed": "I ",
+        "composing": "w"
+      },
+      {
+        "committed": "I ",
+        "composing": "わ"
+      },
+      {
+        "committed": "I ",
+        "composing": "wan"
+      },
+      {
+        "committed": "I ",
+        "composing": "want"
+      },
+      {
+        "committed": "I want ",
+        "composing": ""
+      },
+      {
+        "committed": "I want ",
+        "composing": "t"
+      },
+      {
+        "committed": "I want ",
+        "composing": "to"
+      },
+      {
+        "committed": "I want to ",
+        "composing": ""
+      },
+      {
+        "committed": "I want to ",
+        "composing": "g"
+      },
+      {
+        "committed": "I want to ",
+        "composing": "go"
+      },
+      {
+        "committed": "I want to go ",
+        "composing": ""
+      },
+      {
+        "committed": "I want to go ",
+        "composing": "t"
+      },
+      {
+        "committed": "I want to go ",
+        "composing": "to"
+      },
+      {
+        "committed": "I want to go to ",
+        "composing": ""
+      },
+      {
+        "committed": "I want to go to ",
+        "composing": "t"
+      },
+      {
+        "committed": "I want to go to ",
+        "composing": "th"
+      },
+      {
+        "committed": "I want to go to ",
+        "composing": "the"
+      },
+      {
+        "committed": "I want to go to the ",
+        "composing": ""
+      },
+      {
+        "committed": "I want to go to the ",
+        "composing": "p"
+      },
+      {
+        "committed": "I want to go to the ",
+        "composing": "pa"
+      },
+      {
+        "committed": "I want to go to the ",
+        "composing": "par"
+      },
+      {
+        "committed": "I want to go to the ",
+        "composing": "park"
+      }
+    ],
+    "committed": "I want to go to the park"
+  },
+  {
+    "keys": "pythonnobug",
+    "app": "VS Code",
+    "note": "コードではコメントと文字列の中だけ日本語に",
+    "context": "// ",
+    "frames": [
+      {
+        "committed": "",
+        "composing": "p"
+      },
+      {
+        "committed": "",
+        "composing": "py"
+      },
+      {
+        "committed": "",
+        "composing": "pyt"
+      },
+      {
+        "committed": "",
+        "composing": "pyth"
+      },
+      {
+        "committed": "",
+        "composing": "pytho"
+      },
+      {
+        "committed": "",
+        "composing": "python"
+      },
+      {
+        "committed": "",
+        "composing": "pythonn"
+      },
+      {
+        "committed": "",
+        "composing": "pythonの"
+      },
+      {
+        "committed": "",
+        "composing": "pythonのb"
+      },
+      {
+        "committed": "",
+        "composing": "pythonの部"
+      },
+      {
+        "committed": "",
+        "composing": "pythonのbug"
+      }
+    ],
+    "committed": "pythonのbug"
+  }
+]

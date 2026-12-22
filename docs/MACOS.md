@@ -87,7 +87,22 @@ brew install --cask meltype/Meltype/meltype
 | 入れ方 | 更新のしかた |
 | --- | --- |
 | ZIP・DMG | [Releases](https://github.com/meltype/Meltype/releases/latest) から新しい ZIP・DMG をダウンロードして、入れたときと同じ手順でインストールする |
-| Homebrew | `brew upgrade --cask meltype` |
+| Homebrew | `brew upgrade --cask meltype` (プレリリース版は `brew upgrade --cask meltype@pre`) |
+
+<a name="プレリリース版"></a>
+
+### プレリリース版
+
+プレリリース版は、正式版の前に試してもらうための版で、不具合や動作の不安定さが含まれることがあります。Homebrew では、cask `meltype@pre` に入れ替えると、`brew upgrade --cask meltype@pre` でプレリリース版と正式版のうち新しいほうに更新されます。設定と学習データはそのまま使えます。
+
+```bash
+brew uninstall --cask meltype
+brew install --cask meltype/Meltype/meltype@pre
+```
+
+正式版に戻すときは、`meltype@pre` を外して `meltype` を入れます。
+
+ZIP・DMG で入れたときは、設定の「更新」→「プレリリース版も含める」を ON にすると、「今すぐ更新を確認」がプレリリース版も確認します。
 
 <a name="使い方"></a>
 

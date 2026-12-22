@@ -14,11 +14,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
   <link rel="stylesheet" href="/assets/css/site.css">
+  <script type="module" src="/assets/js/header.js"></script>
 </head>
 <body>
+  <header class="site-header" data-header>
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Meltype のトップ">
+        <img src="/assets/img/logo-small.png" alt="" width="120" height="60">
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
+        <svg class="ic"><use href="/assets/img/icons.svg#i-menu"/></svg>
+        <span class="sr-only">メニュー</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="サイト内の移動" data-nav data-site-nav></nav>
+    </div>
+  </header>
+
   <main class="not-found wrap">
     <div>
-      <a href="/"><img src="/assets/img/logo-small.png" alt="Meltype" width="240" height="120"></a>
       <p class="not-found-code" aria-hidden="true">404</p>
       <h1>ページが見つかりません</h1>
       <p>雪といっしょに溶けてしまったようです。URL を確かめるか、トップから探してください。</p>

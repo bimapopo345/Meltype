@@ -4,6 +4,17 @@ using System.Text.Json.Nodes;
 using Meltype.Config;
 using Meltype.Input;
 using Meltype.Composition;
+using Meltype.Conversion.Engines;
+using Meltype.Conversion.Utility;
+using Meltype.Conversion;
+using Meltype.Detection;
+using Meltype.Diagnostics;
+using Meltype.Dictionary;
+using Meltype.Ime;
+using Meltype.Learning;
+using Meltype.Libraries.Chars;
+using Meltype.Notation;
+using static Meltype.DevTools.TypingHarness;
 
 namespace Meltype.Tests;
 
@@ -403,5 +414,26 @@ public static class ToggleShortcutTests
         Assert.Equal(VirtualKeys.Space, settings.EffectiveToggleShortcuts[0].Key);
         Assert.Equal(ShortcutModifiers.Shift, settings.EffectiveToggleShortcuts[0].Modifiers);
         Assert.Empty(settings.ShortcutExclusions);
+    }
+
+    // #530
+    [Fact]
+    public static void ToggleShortcutsAreParsed()
+    {
+        foreach (var (text, expected) in new[]
+        {
+            ("Ctrl+Space", new KeyShortcut(0x20, true, false, false, false)),
+            ("Alt+Backquote", new KeyShortcut(0xC0, false, true, false, false)),
+            ("Shift+F10", new KeyShortcut(0x79, false, false, true, false)),
+            ("Muhenkan", new KeyShortcut(0x1D, false, false, false, false)),
+        })
+        {
+            Assert.True(KeyShortcut.TryParse(text, out var parsed) && parsed == expected, text);
+        }
+        Assert.True(!KeyShortcut.TryParse("bad+key", out _) && !KeyShortcut.TryParse("", out _), "読めない・空");
+        // #955: CapsLock・JIS の 英数 キーも書ける
+        Assert.True(KeyShortcut.TryParse("Shift+CapsLock", out var caps) && caps == new KeyShortcut(0x14, false, false, true, false), "Shift+CapsLock");
+        Assert.True(KeyShortcut.TryParse("Eisu", out var eisu) && eisu == new KeyShortcut(0xF0, false, false, false, false), "Eisu");
+        Assert.True(!KeyShortcut.TryParse("Ctrl+", out _) && !KeyShortcut.TryParse("A+B", out _), "キーが無い・2 つ");
     }
 }

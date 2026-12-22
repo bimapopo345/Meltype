@@ -282,6 +282,10 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         // position の英字が、次の文字と同じ子音を重ねたもの (tt の t = っ)
         private bool DoubledAt(int position) => position + 1 < length && char.IsAsciiLetter(text[position]) && lowerText[position + 1] == lowerText[position];
 
+        // 英単語の辺 from が母音で終わるか。typo|ttayo の っ は typo の o を重ねたものではなく、意味の無い っ なので、
+        // 子音で終わる英単語 (bug|ga・job|ga) の後ろの っ だけを切り間違いとして数える (#3170)
+        private bool EndsWithVowel(LatticeEdge from) => from.English && from.End > from.Start && "aeiou".Contains(char.ToLowerInvariant(text[from.End - 1]));
+
         // 辺をつなぐときに当てはまる特徴を数える。重みは LinkWeight の表だけが持つ (ここでは値を足さない)
         private void CountLinks(LatticeNode from, LatticeState state, LatticeEdge edge, Span<int> counts)
         {
@@ -304,7 +308,7 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
                  (edge.Kana.Length == 1 || !IsDictionaryEnglish(from.Edge)))) counts[(int)LinkFeature.VowelAfterEnglish]++;
             if (!edge.Particle && from.Edge.Name && from.Edge.End == edge.Start && edge.Start < length && char.IsAsciiLetterLower(text[edge.Start])) counts[(int)LinkFeature.NameSplit]++;
             counts[(int)LinkFeature.SpelledSokuon] += SpelledSokuons(edge.Start, edge.End);
-            if (edge.Kana == "っ" && DoubledAt(edge.Start) && state.Side != Side.Japanese) counts[(int)LinkFeature.DanglingSokuon]++;
+            if (edge.Kana == "っ" && DoubledAt(edge.Start) && state.Side != Side.Japanese && !EndsWithVowel(from.Edge)) counts[(int)LinkFeature.DanglingSokuon]++;
             // 語の終わりの っ (ぶっ・まっ) の後ろに、和語では っ の後ろに来ない音 (濁音・な行・あ行など) で始まる付属語が続く (ぶっ|が):
             // 英単語の最後の子音を重ねて読んだ切り間違い (bug|が)。付属語でない語 (せっ|ど・ぶっ|ぢずむ) は、読みが辞書に無い外来語の
             // 途中のことがあるので数えない。付属語の だ が続く外来語 (ぶっだ) は、読みを辞書に入れて 1 語にする

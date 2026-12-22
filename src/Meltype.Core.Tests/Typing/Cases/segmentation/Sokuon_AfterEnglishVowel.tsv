@@ -1,0 +1,12 @@
+# typo の後ろの った が typ + おった に割れていた (#3170)。母音で終わる英単語の後ろの っ は、子音を重ねた切り間違いではない
+typotta	typoった
+typottayo	typoったよ
+typotteta	typoってた
+typottara	typoったら
+typonaosita	typoなおした
+# 子音で終わる英単語の後ろの っ は今までどおり切り間違い (#1791)
+bugga	bugが
+jobga	jobが
+# かなの っ は今までどおり日本語
+kotta	こった
+otta	おった

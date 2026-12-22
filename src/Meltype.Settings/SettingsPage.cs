@@ -139,6 +139,8 @@ internal static class SettingsPage
             description = new SelectableTextBlock { Text = item.Description, Classes = { "hint" } };
             AutomationProperties.SetHelpText(editor.Control, item.Description);
         }
+        // 設定の読み直しでページを作り直したときにフォーカスを戻せるように、部品に設定のキーを持たせる (MainWindow.RememberFocus)
+        editor.Control.Name = item.Property.Name;
         return Pages.Item(item.Title, description, editor.Control, editor.Wide);
     }
 

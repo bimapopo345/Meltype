@@ -253,6 +253,8 @@ internal sealed class MainWindow : Window
     private void Show(bool keepOffset)
     {
         var offset = _content.Offset;
+        // 作り直すとフォーカスのある部品が無くなるので、設定のキー (SettingsPage.Card が付けた名前) を覚えておく
+        var focused = keepOffset ? RememberFocus() : null;
         switch (_view)
         {
             case View.Browsing browsing:
@@ -277,6 +279,37 @@ internal sealed class MainWindow : Window
                 throw new System.Diagnostics.UnreachableException();
         }
         _content.Offset = keepOffset ? offset : default;
+        // 同じ項目の部品は作り直した後でないとフォーカスできない (レイアウトした後に行う)
+        if (focused is not null) Dispatcher.UIThread.Post(() => RestoreFocus(focused), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// ページの中を操作していたら、フォーカスのある部品の設定のキー (無ければ位置) を返す。作り直す前に呼ぶ。
+    /// 設定のキーで覚えると、項目の並びが変わっても同じ項目に戻せる。
+    /// </summary>
+    private FocusTarget? RememberFocus()
+    {
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not Visual focused || !_content.IsVisualAncestorOf(focused)) return null;
+        var controls = _content.GetVisualDescendants().OfType<Control>().Where(c => c.Focusable).ToList();
+        var index = controls.FindIndex(c => c == focused || c.IsVisualAncestorOf(focused));
+        if (index < 0) return null;
+        var control = controls[index];
+        return new FocusTarget(control.Name is { Length: > 0 } name ? name : null, index);
+    }
+
+    private sealed record FocusTarget(string? Name, int Index);
+
+    /// <summary>
+    /// 作り直したページで、覚えた部品にフォーカスを戻す。同じ設定のキーの部品が無くなっていたら、
+    /// 同じ位置 (詰めて、あれば次) の部品に移す。
+    /// </summary>
+    private void RestoreFocus(FocusTarget target)
+    {
+        var controls = _content.GetVisualDescendants().OfType<Control>().Where(c => c.Focusable).ToList();
+        if (controls.Count == 0) return;
+        var control = (target.Name is null ? null : controls.FirstOrDefault(c => c.Name == target.Name))
+            ?? controls[Math.Min(target.Index, controls.Count - 1)];
+        control.Focus(NavigationMethod.Tab);
     }
 
     /// <summary>

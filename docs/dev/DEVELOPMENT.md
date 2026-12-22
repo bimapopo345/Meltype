@@ -249,7 +249,7 @@ flowchart TD
 | `FocusInspector` | UI Automation で入力欄と周囲の文字を調べる |
 | `CompositionWindow` / `KeyInjector` | 変換ボックスを描き、確定した文字を SendInput または貼り付けで渡す |
 
-Meltype IME は TSF の DLL が入力を受け、名前付きパイプで Meltype.exe の Core を呼び、入力欄に未確定文字を置きます。フックは Alt 単独押しなどにも使いますが、通常の文字入力の入口は TSF です。詳しくは [TSF_DESIGN.md](TSF_DESIGN.md) を参照してください。
+Meltype IME は TSF の DLL が入力を受け、名前付きパイプで Meltype.exe の Core を呼び、入力欄に未確定文字を置きます。フックは一時停止や Alt 単独押しなどにも使いますが、通常の文字入力の入口は TSF です。詳しくは [TSF_DESIGN.md](TSF_DESIGN.md) を参照してください。
 
 ### 変更後の確認
 

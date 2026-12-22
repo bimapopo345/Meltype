@@ -52,12 +52,12 @@ public static class ShortcutSettingsTests
         var settings = new Settings { AltKeysSwitchKeyboard = true };
         foreach (var binding in new ToggleShortcut[]
         {
+            new() { Key = 0x19, Modifiers = ShortcutModifiers.Control },
             new() { Key = 0x55, Modifiers = ShortcutModifiers.Control },
             new() { Key = 0x76 },
             new() { Key = 0x41 }, new() { Key = 0xA4 },
         }) Assert.True(ToggleShortcutValidator.Validate(binding, settings, []) != ShortcutValidationError.None, "既存操作との衝突");
         Assert.True(ToggleShortcutValidator.Validate(new ToggleShortcut { Key = 0x09, Modifiers = ShortcutModifiers.Alt }, settings, []) == ShortcutValidationError.None, "Alt+Tab の登録を拒否しない");
-        Assert.True(ToggleShortcutValidator.Validate(new ToggleShortcut { Key = 0x19, Modifiers = ShortcutModifiers.Control }, settings, []) == ShortcutValidationError.None, "Ctrl+半角/全角 の登録を拒否しない");
         var valid = new ToggleShortcut { Key = 0x20, Modifiers = ShortcutModifiers.Control };
         Assert.True(ToggleShortcutValidator.Validate(valid, settings, []) == ShortcutValidationError.None, "Ctrl+Space は登録可能");
         Assert.True(ToggleShortcutValidator.Validate(valid, settings, [valid]) != ShortcutValidationError.None, "重複を拒否");

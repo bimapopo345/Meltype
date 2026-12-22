@@ -240,7 +240,7 @@ DLL の中で、Direct2D + DirectWrite で描く (絵文字もカラーで出る
 ## Meltype.exe 側
 
 - 動作モードは `Tsf` (Meltype IME) と `Keyboard` (Meltype キーボード)。どちらのフロントも事実を同じ `ImeHost` に送るだけで、入力の判断は Core がする。
-  `MeltypeEngine` はアプリの部分 (設定・キーボードフックの取り込み・打鍵数) だけを持ち、動作モードが Keyboard のときだけフックのキーを `KeyboardFront` に渡す
+  `MeltypeEngine` はアプリの部分 (設定・キーボードフックの取り込み・Ctrl + 半角/全角 の一時停止・打鍵数) だけを持ち、動作モードが Keyboard のときだけフックのキーを `KeyboardFront` に渡す
 - Core が `Password` を受け取ると、そのインスタンスの変換状態・候補・文脈をリセットし、以後のキーを変換や学習に使わずアプリに通す。
   アプリに表示済みの文字の確定は、上記のとおりフロントが扱う。すでに入力の本体がある場合、後続の出来事で `field` が省略されても、最後に通知された `Password` を適用する。
   `Private` の欄で扱った未確定入力は変換でき、通常欄に移った後で確定しても学習しない。

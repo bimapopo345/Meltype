@@ -70,13 +70,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
         // 入力モードは Windows の入力インジケーターと ModeIndicatorWindow が表示するので、トレイは Meltype のアイコンだけにする
         using (var icon = typeof(TrayApplicationContext).Assembly.GetManifestResourceStream("Meltype.icon.ico")!)
             _tray = new NotifyIcon { Icon = new Icon(icon, SystemInformation.SmallIconSize), Visible = true };
-        // メニューは出さず、左右どちらのクリックでも設定アプリを開く。一時停止と終了は設定アプリで行う
+        // メニューは出さず、左右どちらのクリックでも設定アプリを開く。一時停止は設定アプリか Ctrl + 半角/全角、終了は設定アプリで行う
         _tray.MouseClick += (_, e) =>
         {
             if (e.Button is MouseButtons.Left or MouseButtons.Right) SettingsApp.Show();
         };
         // 状態の表示 (Zenzai の状態は時間で変わる) は、アイコンに乗せたときに作り直す
         _tray.MouseMove += (_, _) => UpdateStatus();
+        _engine.ToggleRequested += OnToggleRequested;
         _updater = new Updater(() => !AppPaths.IsPortable && _engine.Settings.AutoUpdate, () => Prerelease);
         _updater.Ready += OnUpdateReady;
         UpdateStatus();
@@ -262,6 +263,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (!WindowsUpdate.Installed.Apply(Prerelease)) MessageBox.Show("更新を始められませんでした。ログを確認してください。", "Meltype", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
+    private void OnToggleRequested()
+    {
+        if (_invoker.IsHandleCreated && !_invoker.IsDisposed) _invoker.BeginInvoke(ToggleEnabled);
+    }
+
     private void OnKeyboardModeChanged()
     {
         if (_invoker.IsHandleCreated && !_invoker.IsDisposed) _invoker.BeginInvoke(UpdateStatus);
@@ -300,6 +306,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
     }
 
+    private void ToggleEnabled()
+    {
+        _engine.Enabled = !_engine.Enabled;
+        // 設定で通知を OFF にしていれば出さない (Windows の通知は音も鳴る)。
+        if (_engine.Settings.ShowNotifications) ShowBalloonTip(1500, "Meltype", _engine.Enabled ? "Meltype を有効にしました" : "Meltype を一時停止しました");
+    }
+
     /// <summary>動作モードを Meltype IME にする。</summary>
     private void SwitchToTsf()
     {
@@ -333,6 +346,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         _engine.SettingsChanged -= OnEngineSettingsChanged;
         _engine.TsfUnavailable -= OnTsfUnavailable;
+        _engine.ToggleRequested -= OnToggleRequested;
         _tipServer.Dispose();
         _engine.Keyboard = null;
         _keyboard.Dispose();

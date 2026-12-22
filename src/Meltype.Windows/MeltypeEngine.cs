@@ -8,7 +8,7 @@ using Meltype.Input;
 namespace Meltype;
 
 /// <summary>
-/// Meltype.exe のアプリの部分: 設定、キーボードフック (登録画面のキーの取り込み・打鍵数)。
+/// Meltype.exe のアプリの部分: 設定、キーボードフック (登録画面のキーの取り込み・Ctrl + 半角/全角 の一時停止・打鍵数)。
 /// 入力の判断はしない。フックのキーは、動作モードが Meltype キーボードのときだけ <see cref="Keyboard.KeyboardFront"/> に渡す
 /// (Meltype IME は TSF の DLL が受け取る)。
 /// </summary>
@@ -30,6 +30,11 @@ internal sealed class MeltypeEngine : IDisposable
 
     /// <summary>動作モードに Meltype IME を選んだが、使えないので Meltype キーボードで動かしている。どのスレッドからも呼ばれる。</summary>
     public event Action? TsfUnavailable;
+
+    /// <summary>Ctrl + 半角/全角 が押された (フックのスレッドから呼ばれる。受け取った側で UI スレッドに移して切り替える)。</summary>
+    public event Action? ToggleRequested;
+
+    private readonly HashSet<int> _toggleKeyDown = [];
 
     private readonly KeyCounter _keyCounter;
 
@@ -118,6 +123,15 @@ internal sealed class MeltypeEngine : IDisposable
         Log.Info($"Meltype を開始しました (モード: {_running.Mode}, 有効: {(_running.Enabled ? "ON" : "OFF")})。");
     }
 
+    public bool Enabled
+    {
+        get => _settings.Enabled;
+        set
+        {
+            EditSettings(settings => settings.Enabled = value);
+        }
+    }
+
     private bool OnKey(KeyEvent e)
     {
         var settings = _running;
@@ -135,6 +149,16 @@ internal sealed class MeltypeEngine : IDisposable
         }
         if (e.Injected) return false;
         _keyCounter.Count(e, DateTime.Now, KeyCountAllowed(settings));
+        if (e.IsUp && _toggleKeyDown.Remove(e.Vk)) return true;
+        // Ctrl + 半角/全角: Meltype 全体の有効/無効 (どちらのモードでも)。変換ボックスの後始末が要るので切り替え自体は UI スレッドで行う。
+        // 廃止予定。日本語と英語を切り替えずに打てれば要らないが、Meltype がキーを通さないアプリ (#977) などで一時的に止めるのに使われているので、
+        // 一時停止しないと困る報告が無くなるまで残す。ほかのキー・キーを選ぶ設定は足さない
+        if (VirtualKeys.IsHankakuZenkaku(e.Vk) && e.IsDown && IsDown(VirtualKeys.Control))
+        {
+            _toggleKeyDown.Add(e.Vk);
+            ToggleRequested?.Invoke();
+            return true;
+        }
         return settings.Mode == InputMode.Keyboard ? Keyboard?.OnKey(e) == true : ImeServer?.OnKey(e, _foreground.Current) == true;
     }
 
@@ -174,7 +198,7 @@ internal sealed class MeltypeEngine : IDisposable
 
     /// <summary>
     /// config.json を読み直してから change で 1 項目を変えて保存する (設定アプリが直前に書いた値を戻さない)。
-    /// 保存できなくても、このプロセスでは変えた設定を使う (動作モードを Meltype IME にしたのが効かなくならないように)。
+    /// 保存できなくても、このプロセスでは変えた設定を使う (一時停止などが効かなくならないように)。
     /// </summary>
     public void EditSettings(Action<Settings> change) => Runtime.Settings.Edit(settings =>
     {

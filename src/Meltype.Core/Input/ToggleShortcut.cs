@@ -54,11 +54,13 @@ public sealed record ToggleShortcut
     /// - 1〜255 の有効な仮想キーコードであること (IME 予約キー 0xE5 やダミーキー 0xE7/0xE8/0xFF を除く)
     /// - 修飾キーフラグが 0〜15 の範囲内であること (Shift=1, Ctrl=2, Alt=4, Win=8)
     /// - 通常キー自身が修飾キー (Shift/Ctrl/Alt/Win) 単独でないこと
+    /// - Meltype 全体の有効/無効の切り替えに予約されている Ctrl + 半角/全角 でないこと
     /// </summary>
     [JsonIgnore]
     public bool IsValid => Key is > 0 and < 256 && Key is not (0xE5 or 0xE7 or 0xE8 or 0xFF) &&
         ((int)Modifiers & ~15) == 0 &&
-        !IsModifier(Key);
+        !IsModifier(Key) &&
+        !(NormalizeKey(Key) == Hankaku && (Modifiers & ShortcutModifiers.Control) != 0);
 
     public bool Overlaps(ToggleShortcut other) => Modifiers == other.Modifiers &&
         (Matches(other.Key, other.Modifiers) || other.Matches(Key, Modifiers));

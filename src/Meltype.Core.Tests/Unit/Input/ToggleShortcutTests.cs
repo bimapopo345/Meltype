@@ -236,7 +236,7 @@ public static class ToggleShortcutTests
     [Fact]
     public static void Shortcut_NormalizesMalformedBindings()
     {
-        var settings = new Settings { ToggleShortcuts = [new() { Key = -1 }, new() { Key = 0xF3 }, new() { Key = 0xF4 }, new() { Key = 0xA4 }, new() { Key = 0xA4, Modifiers = ShortcutModifiers.Shift }] }.Normalize();
+        var settings = new Settings { ToggleShortcuts = [new() { Key = -1 }, new() { Key = 0xF3 }, new() { Key = 0xF4 }, new() { Key = 0x19, Modifiers = ShortcutModifiers.Control }, new() { Key = 0xA4 }, new() { Key = 0xA4, Modifiers = ShortcutModifiers.Shift }] }.Normalize();
         Assert.Equal(1, settings.EffectiveToggleShortcuts.Count, "無効・重複を除く");
         Assert.Equal(0x19, settings.EffectiveToggleShortcuts[0].Key, "標準化");
     }

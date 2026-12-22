@@ -12,7 +12,7 @@ public static class ToggleShortcutValidator
 {
     public static ShortcutValidationError Validate(ToggleShortcut b, Settings settings, IEnumerable<ToggleShortcut> others)
     {
-        // 基本検証 (キーコード範囲、修飾キー単独の禁止など)
+        // 基本検証 (キーコード範囲、修飾キー単独の禁止、Ctrl+半角/全角の除外など)
         if (!b.IsValid) return ShortcutValidationError.Invalid;
 
         // 他の登録ショートカットとの重複

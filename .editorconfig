@@ -20,8 +20,20 @@ end_of_line = lf
 csharp_new_line_before_members_in_object_initializers = false
 
 # 分岐の多い関数は、段階・種類ごとの関数に分けて読む (循環的複雑度 25 まで)
-# TODO: Meltype.Core の外 (Windows・Settings・DevTools) にも広げる。違反が 8 件 (UserDictionaryPage.Build の 58 など) ある
+# テストは除く: テストは 1 つの場面を長く書くので、分けると何を確かめているかが読みにくくなる
 [src/Meltype.Core/**.cs]
+dotnet_diagnostic.CA1502.severity = warning
+
+[src/Meltype.Windows/**.cs]
+dotnet_diagnostic.CA1502.severity = warning
+
+[src/Meltype.Windows.DevTools/**.cs]
+dotnet_diagnostic.CA1502.severity = warning
+
+[src/Meltype.Core.DevTools/**.cs]
+dotnet_diagnostic.CA1502.severity = warning
+
+[src/Meltype.Settings/**.cs]
 dotnet_diagnostic.CA1502.severity = warning
 
 [src/*.Tests/**.cs]

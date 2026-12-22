@@ -449,61 +449,7 @@ internal sealed class TipServer : IDisposable
                 try
                 {
                     var json = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
-                    if (!_build.Matches(json))
-                    {
-                        // stub は、この応答を受けて impl を差し替え、新しい impl は別の接続でつなぐ。
-                        // 登録済みの impl が同じビルドになってからも、同じ接続から別ビルドの要求が届き続けるなら、差し替えられなかった
-                        // (登録済みの impl の方が別ビルドの間は、アプリを再起動しても変わらないので数えない)
-                        var now = Environment.TickCount64;
-                        if (InstalledBuild() != true)
-                        {
-                            staleSince = 0;
-                        }
-                        else if (staleSince == 0)
-                        {
-                            staleSince = now;
-                        }
-                        else if (now - staleSince >= StaleNoticeMs)
-                        {
-                            staleSince = now;
-                            if (host.Process is { } process) ReportOutdated(process);
-                        }
-                        reply = Stale;
-                    }
-                    else if (TipRequest.Parse(json) is not { } request)
-                    {
-                        reply = Inactive;
-                    }
-                    else if (request.WaitSince is { } since)
-                    {
-                        reply = $"{{\"generation\":{await _conversion.WaitAsync(since, ConversionWaitMs, _stop.Token).ConfigureAwait(false)}}}";
-                    }
-                    else if (request.OpenSettings)
-                    {
-                        // 開くのを待たずに返す (Meltype.exe 自身の UI スレッドからの要求では、UI スレッドが DLL の中でこの応答を待っている)
-                        if (_invoker.IsHandleCreated && !_invoker.IsDisposed) _invoker.BeginInvoke(() => SettingsRequested?.Invoke());
-                        reply = "{}";
-                    }
-                    else if (request.Panic is { } panic)
-                    {
-                        ReportPanic(host.Process ?? "Meltype", panic);
-                        reply = "{}";
-                    }
-                    else
-                    {
-                        var started = Environment.TickCount64;
-                        long began = started, ended = started;
-                        string Run()
-                        {
-                            began = Environment.TickCount64;
-                            try { return Handle(host, request); }
-                            finally { ended = Environment.TickCount64; }
-                        }
-                        // Meltype.exe 自身の UI スレッドから来た要求: UI スレッドは DLL の中でこの応答を待って止まっているので、
-                        // UI スレッドに頼むとお互いに待ち合って固まる。代わりにこのスレッドで処理する (ほかの処理と同時には動かない)
-                        reply = ownClient && _uiThread != 0 && request.Thread == _uiThread ? Run() : await InvokeAsync(Run).ConfigureAwait(false);
-                        LogSlow(request, began - started, ended - began);
-                    }
+                    reply = await Reply(json, host, ownClient, stale => staleSince = stale, staleSince).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -530,6 +476,62 @@ internal sealed class TipServer : IDisposable
                 try { await InvokeAsync(() => { host.Host.CloseAll(); return ""; }).ConfigureAwait(false); } catch { }
             }
         }
+    }
+
+    /// <summary>
+    /// 1 つの要求 (JSON) への返事。staleSince は、この接続で別ビルドの impl に初めて応答した時刻 (0 = まだ) で、
+    /// <paramref name="setStaleSince"/> で新しい値を返す。
+    /// </summary>
+    private async Task<string> Reply(string json, TipConnection host, bool ownClient, Action<long> setStaleSince, long staleSince)
+    {
+        if (!_build.Matches(json))
+        {
+            var (staleReply, since) = StaleReply(host, staleSince);
+            setStaleSince(since);
+            return staleReply;
+        }
+        if (TipRequest.Parse(json) is not { } request) return Inactive;
+        if (request.WaitSince is { } wait) return $"{{\"generation\":{await _conversion.WaitAsync(wait, ConversionWaitMs, _stop.Token).ConfigureAwait(false)}}}";
+        if (request.OpenSettings)
+        {
+            // 開くのを待たずに返す (Meltype.exe 自身の UI スレッドからの要求では、UI スレッドが DLL の中でこの応答を待っている)
+            if (_invoker.IsHandleCreated && !_invoker.IsDisposed) _invoker.BeginInvoke(() => SettingsRequested?.Invoke());
+            return "{}";
+        }
+        if (request.Panic is { } panic)
+        {
+            ReportPanic(host.Process ?? "Meltype", panic);
+            return "{}";
+        }
+        var started = Environment.TickCount64;
+        long began = started, ended = started;
+        string Run()
+        {
+            began = Environment.TickCount64;
+            try { return Handle(host, request); }
+            finally { ended = Environment.TickCount64; }
+        }
+        // Meltype.exe 自身の UI スレッドから来た要求: UI スレッドは DLL の中でこの応答を待って止まっているので、
+        // UI スレッドに頼むとお互いに待ち合って固まる。代わりにこのスレッドで処理する (ほかの処理と同時には動かない)
+        var reply = ownClient && _uiThread != 0 && request.Thread == _uiThread ? Run() : await InvokeAsync(Run).ConfigureAwait(false);
+        LogSlow(request, began - started, ended - began);
+        return reply;
+    }
+
+    /// <summary>
+    /// 別ビルドの impl からの要求への返事と、次に使う staleSince。stub は、この応答を受けて impl を差し替え、新しい impl は別の接続でつなぐ。
+    /// 登録済みの impl が同じビルドになってからも、同じ接続から別ビルドの要求が届き続けるなら、差し替えられなかった
+    /// (登録済みの impl の方が別ビルドの間は、アプリを再起動しても変わらないので数えない)。差し替えられないまま
+    /// StaleNoticeMs が過ぎたら、また利用者に知らせる。
+    /// </summary>
+    private (string Reply, long StaleSince) StaleReply(TipConnection host, long staleSince)
+    {
+        var now = Environment.TickCount64;
+        if (InstalledBuild() != true) return (Stale, 0);
+        if (staleSince == 0) return (Stale, now);
+        if (now - staleSince < StaleNoticeMs) return (Stale, staleSince);
+        if (host.Process is { } process) ReportOutdated(process);
+        return (Stale, now);
     }
 
     /// <summary>プロセスの名前 (.exe なし)。調べられなければ null。</summary>
@@ -614,33 +616,7 @@ internal sealed class TipServer : IDisposable
         var repeat = e.IsDown && !_held.Add(e.PhysicalId);
         if (e.IsUp) _held.Remove(e.PhysicalId);
         if (e.Vk == ToggleShortcut.CapsLock) return OnCapsLock(e, foreground, repeat);
-        if (e.IsDown)
-        {
-            if (_alt != 0 && e.Vk != _alt) _altInterrupted = true;
-            if (!alt || repeat || _alt != 0) return false;
-            var thread = FocusThread(foreground.Window);
-            var window = MessageWindow(thread);
-            var skipped = !_captures.TryGetValue(thread, out var capture) ? $"フォーカスのあるスレッド {thread} から、Meltype IME の要求が来ていない"
-                : capture?.AltKeys != true ? "本体が受け持っていないか、設定「左 Alt で英数 / 右 Alt で日本語」が OFF"
-                : !ForegroundTracker.CanSendInputTo(foreground) ? "管理者として動くアプリには、止めた解放を送り直せない"
-                : window is null ? $"スレッド {thread} に Meltype IME のメッセージ用のウィンドウが無い"
-                : null;
-            if (skipped is not null || window is not { } target)
-            {
-                // 同じ理由を Alt を押すたびに書かない
-                if (skipped != _altSkipped) Log.Info($"左右の Alt を本体に送りません ({foreground.ProcessName}): {skipped}");
-                _altSkipped = skipped;
-                return false;
-            }
-            _altSkipped = null;
-            _alt = e.Vk;
-            _altWindow = target;
-            var flags = (IsDown(VirtualKeys.Shift) ? AltFlags.Shift : 0) | (IsDown(VirtualKeys.Control) ? AltFlags.Ctrl : 0) |
-                (IsDown(VirtualKeys.LWin) || IsDown(VirtualKeys.RWin) ? AltFlags.Command : 0);
-            _altInterrupted = flags != 0;
-            Native.PostMessageW(target, AltKeyMessage, e.Vk, (int)flags);
-            return false;
-        }
+        if (e.IsDown) return OnKeyDown(e, foreground, alt, repeat);
         if (!alt || e.Vk != _alt) return false;
         _alt = 0;
         Native.PostMessageW(_altWindow, AltKeyMessage, e.Vk, (int)(AltFlags.Released | (_altInterrupted ? AltFlags.Interrupted : 0)));
@@ -649,6 +625,39 @@ internal sealed class TipServer : IDisposable
         // 入力モードの切り替えより先に解放がアプリに届いても、DLL への知らせはアプリの入力より先に処理される (送ったメッセージは入力より先)
         return !_altInterrupted && _injector.Inject(Keyboard.KeyboardFront.MaskedAltRelease(e));
     }
+
+    /// <summary>キーを押した。Alt は、本体が左右の Alt を使える設定のときだけ止めて、単独押しかを本体に決めさせる。</summary>
+    private bool OnKeyDown(KeyEvent e, Input.AppInfo foreground, bool alt, bool repeat)
+    {
+        if (_alt != 0 && e.Vk != _alt) _altInterrupted = true;
+        if (!alt || repeat || _alt != 0) return false;
+        var thread = FocusThread(foreground.Window);
+        var window = MessageWindow(thread);
+        var skipped = AltSkipReason(thread, window, foreground);
+        if (skipped is not null || window is not { } target)
+        {
+            // 同じ理由を Alt を押すたびに書かない
+            if (skipped != _altSkipped) Log.Info($"左右の Alt を本体に送りません ({foreground.ProcessName}): {skipped}");
+            _altSkipped = skipped;
+            return false;
+        }
+        _altSkipped = null;
+        _alt = e.Vk;
+        _altWindow = target;
+        var flags = (IsDown(VirtualKeys.Shift) ? AltFlags.Shift : 0) | (IsDown(VirtualKeys.Control) ? AltFlags.Ctrl : 0) |
+            (IsDown(VirtualKeys.LWin) || IsDown(VirtualKeys.RWin) ? AltFlags.Command : 0);
+        _altInterrupted = flags != 0;
+        Native.PostMessageW(target, AltKeyMessage, e.Vk, (int)flags);
+        return false;
+    }
+
+    /// <summary>Alt の押下を本体に送らない理由。送るときは null。</summary>
+    private string? AltSkipReason(uint thread, IntPtr? window, Input.AppInfo foreground) =>
+        !_captures.TryGetValue(thread, out var capture) ? $"フォーカスのあるスレッド {thread} から、Meltype IME の要求が来ていない"
+        : capture?.AltKeys != true ? "本体が受け持っていないか、設定「左 Alt で英数 / 右 Alt で日本語」が OFF"
+        : !ForegroundTracker.CanSendInputTo(foreground) ? "管理者として動くアプリには、止めた解放を送り直せない"
+        : window is null ? $"スレッド {thread} に Meltype IME のメッセージ用のウィンドウが無い"
+        : null;
 
     /// <summary>
     /// CapsLock (true ならアプリに渡さない)。切り替えキーに登録した組み合わせなら、押下を止めて DLL に知らせる。

@@ -138,98 +138,10 @@ internal static class TipEndToEnd
                         results.Add((name + " (カーソル)", $"{position}:0", $"{box.SelectionStart}:{box.SelectionLength}"));
                 }
 
-                await Case("かな", "kyouha\n", "きょうは");
-                await Case("漢字", "kyouhaiitenkidesune \n", "今日はいい天気ですね");
-                await Case("英単語", "hello world", "hello world");
-                await Case("混在", "kyouhagoogledekensaku \n", "今日はgoogleで検索");
-                await Case("BackSpace", "kyouhaa\b\n", "きょうは");
-                await Case("Esc", "kyouha\u001b", "");
-                // 半角/全角 (§ で送る) で英数にすると、そのまま英字。もう一度押すと日本語に戻る
-                await Case("半角/全角", "§kyouha§", "kyouha");
-                await Case("日本語に戻る", "kyouha\n", "きょうは");
-                var beforeControlEnter = controlEnters;
-                await Case("通常文の Ctrl+Enter", "kyouha\r", "きょうは");
-                results.Add(("変換中の Ctrl+Enter は確定だけ", "0", (controlEnters - beforeControlEnter).ToString(CultureInfo.InvariantCulture)));
-                TypeKeys("\r");
-                await Task.Delay(200);
-                results.Add(("確定後の Ctrl+Enter はアプリへ届く", "1", (controlEnters - beforeControlEnter).ToString(CultureInfo.InvariantCulture)));
-
+                await BasicCases(Case, results, () => controlEnters);
                 // 設定をこのサーバーで管理できるときだけ ON/OFF を比較する。外部の常駐サーバーの設定は変更しない。
-                if (serverInvoker is not null)
-                {
-                    box.Clear();
-                    await Task.Delay(200);
-                    // 変換中に使われているコンテキストを読み、RichEdit の種類による差を区別する。
-                    TypeKeys("[] ");
-                    var transitory = IsFocusedContextTransitory();
-                    TypeKeys("\u001b");
-                    foreach (var enabled in new[] { false, true })
-                    {
-                        serverInvoker.Invoke(() => settings.CursorIntoBrackets = enabled);
-                        var label = enabled ? "ON" : "OFF";
-                        var continueInside = enabled && !transitory;
-                        await Case("括弧 " + label, "[]\n", "「」", enabled ? 1 : 2);
-                        await Case("括弧候補 " + label, "[] \n", "「」", enabled ? 1 : 2);
-                        beforeControlEnter = controlEnters;
-                        await Case("括弧 Ctrl+Enter " + label, "[]\r", "「」");
-                        results.Add(("括弧 Ctrl+Enter は確定だけ " + label, "0", (controlEnters - beforeControlEnter).ToString(CultureInfo.InvariantCulture)));
-                        await Case("括弧の次の入力 " + label, "[]\nka\n", enabled ? "「か」" : "「」か", enabled ? 2 : 3);
-                        await Case("候補確定と次の入力 " + label, "[] k", continueInside ? "「k」" : "「」k", continueInside ? 2 : 3);
-                        TypeKeys("\u001b"); // 打ちかけの k を取り消してから次のケースへ。
-                        await Task.Delay(200);
-                        await Case("候補確定から続けてかな入力 " + label, "[] ka\n", continueInside ? "「か」" : "「」か", continueInside ? 2 : 3);
-                    }
-                    serverInvoker.Invoke(() => settings.CursorIntoBrackets = true);
-                    // 通常コンテキストは選択を広げずに移動する。一時コンテキストでは Shift+左キーになるので送らない。
-                    box.Clear();
-                    await Task.Delay(200);
-                    TypeKeys("[]");
-                    Send(0x10, false);
-                    try
-                    {
-                        TypeKeys("\n");
-                        await Task.Delay(1200);
-                        results.Add(("Shift 押下中の括弧", "「」", box.Text));
-                        results.Add(("Shift 押下中のカーソル", transitory ? "2:0" : "1:0", $"{box.SelectionStart}:{box.SelectionLength}"));
-                        results.Add(("Shift の押下を保持", "True", ((Native.GetAsyncKeyState(0x10) & 0x8000) != 0).ToString()));
-                    }
-                    finally
-                    {
-                        Send(0x10, true);
-                    }
-                    await Case("丸括弧", "()\n", "()", 1);
-                    await Case("波括弧", "{}\n", "｛｝", 1);
-                    await Case("片括弧", "[\n", "「", 1);
-                    await Case("内容のある括弧", "[a]\n", "「a」", 3);
-                    await Case("文書途中の括弧", "[]\n", "x「」y", 2, "xy", 1);
-                    await Case("文書途中の括弧の次の入力", "[]\nka\n", "x「か」y", 3, "xy", 1);
-                    await Case("文書途中の候補確定と次の入力", "[] ka\n", transitory ? "x「」かy" : "x「か」y", transitory ? 4 : 3, "xy", 1);
-                    serverInvoker.Invoke(() => settings.CursorIntoBrackets = false);
-                }
-
-                if (ShotDirectory is { } directory)
-                {
-                    // 見た目の確認用: 打っている途中 / 変換中 (候補の一覧と意味) を画像にする
-                    box.Clear();
-                    box.AppendText("確定済みの文: ");
-                    await Task.Delay(200);
-                    TypeKeys("kyouhaiitenkidesune");
-                    await Task.Delay(600);
-                    Capture(form, Path.Combine(directory, "tip-typing.png"));
-                    TypeKeys(" ");
-                    await Task.Delay(500);
-                    Capture(form, Path.Combine(directory, "tip-converting.png"));
-                    await Task.Delay(2000);
-                    Capture(form, Path.Combine(directory, "tip-meaning.png"));
-                    TypeKeys("\u001b\u001b\u001b");
-                    await Task.Delay(300);
-                    box.Clear();
-                    // よくある書き間違い: 「もしかして」の行
-                    TypeKeys("buresureddo");
-                    await Task.Delay(600);
-                    Capture(form, Path.Combine(directory, "tip-suggestion.png"));
-                    TypeKeys("\u001b\u001b\u001b");
-                }
+                if (serverInvoker is not null) await BracketCases(Case, results, box, settings, serverInvoker, () => controlEnters);
+                if (ShotDirectory is { } directory) await CaptureShots(box, form, directory);
             }
             catch (Exception ex)
             {
@@ -251,6 +163,109 @@ internal static class TipEndToEnd
             Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}: 期待「{expected}」 実際「{actual}」");
         }
         return !runFailed && failed == 0 && results.Count > 0 ? 0 : 1;
+    }
+
+    /// <summary>1 つの入力の場面を打って、結果を results に足す (名前・出てほしい文字・カーソルの位置)。</summary>
+    private delegate Task CaseTest(string name, string keys, string expected, int? caret = null, string initial = "", int start = 0);
+
+    /// <summary>ふつうの入力の確かめ。Ctrl+Enter の回数は、アプリ側で数えている数 (controlEnters) を読む関数で比べる。</summary>
+    private static async Task BasicCases(CaseTest testCase, List<(string Name, string Expected, string Actual)> results, Func<int> controlEnters)
+    {
+        await testCase("かな", "kyouha\n", "きょうは");
+        await testCase("漢字", "kyouhaiitenkidesune \n", "今日はいい天気ですね");
+        await testCase("英単語", "hello world", "hello world");
+        await testCase("混在", "kyouhagoogledekensaku \n", "今日はgoogleで検索");
+        await testCase("BackSpace", "kyouhaa\b\n", "きょうは");
+        await testCase("Esc", "kyouha\u001b", "");
+        // 半角/全角 (§ で送る) で英数にすると、そのまま英字。もう一度押すと日本語に戻る
+        await testCase("半角/全角", "§kyouha§", "kyouha");
+        await testCase("日本語に戻る", "kyouha\n", "きょうは");
+        var before = controlEnters();
+        await testCase("通常文の Ctrl+Enter", "kyouha\r", "きょうは");
+        results.Add(("変換中の Ctrl+Enter は確定だけ", "0", (controlEnters() - before).ToString(CultureInfo.InvariantCulture)));
+        TypeKeys("\r");
+        await Task.Delay(200);
+        results.Add(("確定後の Ctrl+Enter はアプリへ届く", "1", (controlEnters() - before).ToString(CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>
+    /// 括弧の設定 (CursorIntoBrackets) を ON / OFF にして、括弧の確定・カーソルの移動・Ctrl+Enter を比べる。
+    /// 変換中に使われているコンテキストの種類 (一時か) も読み、RichEdit の種類による差を区別する。
+    /// </summary>
+    private static async Task BracketCases(CaseTest testCase, List<(string Name, string Expected, string Actual)> results,
+        RichTextBox box, Config.Settings settings, Control serverInvoker, Func<int> controlEnters)
+    {
+        box.Clear();
+        await Task.Delay(200);
+        TypeKeys("[] ");
+        var transitory = IsFocusedContextTransitory();
+        TypeKeys("\u001b");
+        foreach (var enabled in new[] { false, true })
+        {
+            serverInvoker.Invoke(() => settings.CursorIntoBrackets = enabled);
+            var label = enabled ? "ON" : "OFF";
+            var continueInside = enabled && !transitory;
+            await testCase("括弧 " + label, "[]\n", "「」", enabled ? 1 : 2);
+            await testCase("括弧候補 " + label, "[] \n", "「」", enabled ? 1 : 2);
+            var beforeControlEnter = controlEnters();
+            await testCase("括弧 Ctrl+Enter " + label, "[]\r", "「」");
+            results.Add(("括弧 Ctrl+Enter は確定だけ " + label, "0", (controlEnters() - beforeControlEnter).ToString(CultureInfo.InvariantCulture)));
+            await testCase("括弧の次の入力 " + label, "[]\nka\n", enabled ? "「か」" : "「」か", enabled ? 2 : 3);
+            await testCase("候補確定と次の入力 " + label, "[] k", continueInside ? "「k」" : "「」k", continueInside ? 2 : 3);
+            TypeKeys("\u001b"); // 打ちかけの k を取り消してから次のケースへ。
+            await Task.Delay(200);
+            await testCase("候補確定から続けてかな入力 " + label, "[] ka\n", continueInside ? "「か」" : "「」か", continueInside ? 2 : 3);
+        }
+        serverInvoker.Invoke(() => settings.CursorIntoBrackets = true);
+        // 通常コンテキストは選択を広げずに移動する。一時コンテキストでは Shift+左キーになるので送らない。
+        box.Clear();
+        await Task.Delay(200);
+        TypeKeys("[]");
+        Send(0x10, false);
+        try
+        {
+            TypeKeys("\n");
+            await Task.Delay(1200);
+            results.Add(("Shift 押下中の括弧", "「」", box.Text));
+            results.Add(("Shift 押下中のカーソル", transitory ? "2:0" : "1:0", $"{box.SelectionStart}:{box.SelectionLength}"));
+            results.Add(("Shift の押下を保持", "True", ((Native.GetAsyncKeyState(0x10) & 0x8000) != 0).ToString()));
+        }
+        finally
+        {
+            Send(0x10, true);
+        }
+        await testCase("丸括弧", "()\n", "()", 1);
+        await testCase("波括弧", "{}\n", "｛｝", 1);
+        await testCase("片括弧", "[\n", "「", 1);
+        await testCase("内容のある括弧", "[a]\n", "「a」", 3);
+        await testCase("文書途中の括弧", "[]\n", "x「」y", 2, "xy", 1);
+        await testCase("文書途中の括弧の次の入力", "[]\nka\n", "x「か」y", 3, "xy", 1);
+        await testCase("文書途中の候補確定と次の入力", "[] ka\n", transitory ? "x「」かy" : "x「か」y", transitory ? 4 : 3, "xy", 1);
+        serverInvoker.Invoke(() => settings.CursorIntoBrackets = false);
+    }
+
+    /// <summary>見た目の確認用: 打っている途中 / 変換中 (候補の一覧と意味) / 「もしかして」の行を画像にする。</summary>
+    private static async Task CaptureShots(RichTextBox box, Form form, string directory)
+    {
+        box.Clear();
+        box.AppendText("確定済みの文: ");
+        await Task.Delay(200);
+        TypeKeys("kyouhaiitenkidesune");
+        await Task.Delay(600);
+        Capture(form, Path.Combine(directory, "tip-typing.png"));
+        TypeKeys(" ");
+        await Task.Delay(500);
+        Capture(form, Path.Combine(directory, "tip-converting.png"));
+        await Task.Delay(2000);
+        Capture(form, Path.Combine(directory, "tip-meaning.png"));
+        TypeKeys("\u001b\u001b\u001b");
+        await Task.Delay(300);
+        box.Clear();
+        // よくある書き間違い: 「もしかして」の行
+        TypeKeys("buresureddo");
+        await Task.Delay(600);
+        Capture(form, Path.Combine(directory, "tip-suggestion.png"));
+        TypeKeys("\u001b\u001b\u001b");
     }
 
     private static bool IsFocusedContextTransitory()

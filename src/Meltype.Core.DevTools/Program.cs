@@ -20,7 +20,9 @@ internal static class Program
         var judgeOnly = args.FirstOrDefault() == "--judge-only";
         if (judgeOnly) args = args[1..];
         var henkan = new Henkan(judgeOnly);
-        switch (args.FirstOrDefault())
+        var command = args.FirstOrDefault();
+        var rest = args[1..];
+        switch (command)
         {
             case "--version":
                 Console.WriteLine($"Meltype {Meltype.Config.ProjectInfo.CoreVersion}");
@@ -35,83 +37,99 @@ internal static class Program
             case "--repro":
                 // 打ったキーをそのまま打ってみて、結果を JSON で返す (GitHub の bot が報告を再現するのに使う)。
                 //   --repro nihongowohanasu [enter|space|none] [--learn "打ったキー → 確定した語"]… [--context "前の文"]
-                Repro.Type(henkan, args[1..]);
+                Repro.Type(henkan, rest);
                 return 0;
             case "--segments":
                 // 調べる用: 打った文字の単位と、英語 / 日本語の区間分け (Enter の前) と、区間分けのラティスの道と重み
-                {
-                    var text = new Conversion.CompositionTextState();
-                    var env = TestSupport.Env(Detection.CompositionDetector.CreateDefault());
-                    foreach (var c in args.ElementAtOrDefault(1) ?? "") text = Conversion.TextEdits.Append(text, c);
-                    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-                    var typed = Conversion.TypedText.Of(text, env);
-                    Console.WriteLine("units: " + string.Join(" ", Conversion.TypedMarks.Read(typed).Select(u => $"{u.Raw}={u.Kana}")) + (typed.Pending.Length > 0 ? $" +{typed.Pending}" : ""));
-                    // 区間分けだけを、ラティスの道を書き出す判定器でやり直す
-                    var traced = TestSupport.Env(Detection.CompositionDetector.CreateDefault(null, Detection.LinkWeights.Default, latticeTrace: Console.WriteLine));
-                    var segments = Conversion.TextSegments.Segments(Conversion.TypedText.Of(text, traced));
-                    Console.WriteLine("segments: " + string.Join(" | ", segments.Select(s => (s.IsEnglish ? "EN:" : "JA:") + s.Raw)));
-                }
+                Segments(rest);
                 return 0;
             case "--accuracy":
                 // --accuracy 出力ファイル [相手の版の結果 …]: 精度の例ごとの結果 (Pull Request のチェック「精度の比較」で main と比べる。Checks.Accuracy)
-                Checks.Accuracy(henkan, args[1], args.Skip(2));
+                Checks.Accuracy(henkan, rest[0], rest[1..]);
                 henkan.Shutdown();
                 return 0;
             case "--perf":
                 // --perf 出力ファイル [例文のファイル] [回数]: 遅延・段階ごとの時間・候補の数・控えの使い回し・メモリ (src/Meltype.Core.DevTools/PERFORMANCE.md)
-                Performance.Measure(henkan, args[1], args.ElementAtOrDefault(2), args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCulture) : Performance.DefaultSamples);
-                henkan.Shutdown();
+                Perf(henkan, rest);
                 return 0;
             case "--zenzai-perf":
                 // --zenzai-perf [読みのファイル] [回数]: Zenzai が長い読みを 1 回で変換する時間 (ZenzaiPerformance)
-                ZenzaiPerformance.Measure(henkan, args.ElementAtOrDefault(1), args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : ZenzaiPerformance.DefaultSamples);
-                henkan.Shutdown();
+                ZenzaiPerf(henkan, rest);
                 return 0;
             case "--perf-compare":
                 // --perf-compare 前.json 後.json: --perf の結果を 2 つ比べる
-                Performance.Compare(args[1], args[2]);
+                Performance.Compare(rest[0], rest[1]);
                 return 0;
             case "--expect":
                 // --expect 入力ファイル 出力ファイル: 「入力<Tab>期待」の一覧を確かめる (Pull Request のチェック「報告の再現」用)
-                Checks.Expect(henkan, args[1], args[2]);
+                Checks.Expect(henkan, rest[0], rest[1]);
                 henkan.Shutdown();
                 return 0;
             case "--henkan":
-                henkan.Run(string.Join(" ", args.Skip(1)));
+                henkan.Run(string.Join(" ", rest));
                 henkan.Shutdown();
                 return 0;
             case "--jht":
                 // --jht 出てほしい文 [/ 読み] (japanese-henkan-test。精度の調べもの用)
-                {
-                    var text = string.Join(" ", args.Skip(1));
-                    var slash = text.IndexOf(" / ", StringComparison.Ordinal);
-                    Jht.Run(henkan, slash >= 0 ? text[..slash] : text, slash >= 0 ? text[(slash + 3)..] : null);
-                    henkan.Shutdown();
-                }
+                JhtOne(henkan, rest);
                 return 0;
             case "--jht-batch":
                 // 標準入力から 1 行に 1 つ「出てほしい文 [/ 読み]」を受け取り、1 行ずつ結果を返す (多くの文を続けて試すとき。起動の待ちを省く)
                 //   --jht-batch [打ち方の数]: 打ち方を最初の数通りだけ試す (多くの文の正解率を測るとき、1 にして時間を省く)
-                Jht.Batch(henkan, args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : Jht.MaxPatterns);
+                Jht.Batch(henkan, rest.Length > 0 ? int.Parse(rest[0], CultureInfo.InvariantCulture) : Jht.MaxPatterns);
                 henkan.Shutdown();
                 return 0;
             case "--mixed-context":
                 // --mixed-context [例のファイル]: 英単語が決め手になる変換の評価セットの、種類ごとの正解率 (MixedContext)
-                MixedContext.Measure(henkan, args.ElementAtOrDefault(1));
+                MixedContext.Measure(henkan, rest.FirstOrDefault());
                 henkan.Shutdown();
                 return 0;
             case "--mozc-convert":
                 // 標準入力を Mozc だけで変換する。--reverse は入力から読みを逆変換する。
-                MozcConvert.Run(args.ElementAtOrDefault(1) == "--reverse");
+                MozcConvert.Run(rest.FirstOrDefault() == "--reverse");
                 return 0;
             case "--explain":
                 if (Environment.GetEnvironmentVariable("MELTYPE_UTF8") == "1") Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-                Explain.Run(args.Skip(1));
+                Explain.Run(rest);
                 return 0;
             default:
                 // テストはここに無い (dotnet test src/Meltype.Core.Tests)
                 Console.Error.WriteLine($"コマンドが分かりません: {string.Join(" ", args)} (使えるコマンドは src/Meltype.Core.DevTools/Program.cs)");
                 return 2;
         }
+    }
+
+    private static void Segments(string[] args)
+    {
+        var text = new Conversion.CompositionTextState();
+        var env = TestSupport.Env(Detection.CompositionDetector.CreateDefault());
+        foreach (var c in args.FirstOrDefault() ?? "") text = Conversion.TextEdits.Append(text, c);
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+        var typed = Conversion.TypedText.Of(text, env);
+        Console.WriteLine("units: " + string.Join(" ", Conversion.TypedMarks.Read(typed).Select(u => $"{u.Raw}={u.Kana}")) + (typed.Pending.Length > 0 ? $" +{typed.Pending}" : ""));
+        // 区間分けだけを、ラティスの道を書き出す判定器でやり直す
+        var traced = TestSupport.Env(Detection.CompositionDetector.CreateDefault(null, Detection.LinkWeights.Default, latticeTrace: Console.WriteLine));
+        var segments = Conversion.TextSegments.Segments(Conversion.TypedText.Of(text, traced));
+        Console.WriteLine("segments: " + string.Join(" | ", segments.Select(s => (s.IsEnglish ? "EN:" : "JA:") + s.Raw)));
+    }
+
+    private static void Perf(Henkan henkan, string[] args)
+    {
+        Performance.Measure(henkan, args[0], args.ElementAtOrDefault(1), args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : Performance.DefaultSamples);
+        henkan.Shutdown();
+    }
+
+    private static void ZenzaiPerf(Henkan henkan, string[] args)
+    {
+        ZenzaiPerformance.Measure(henkan, args.ElementAtOrDefault(0), args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : ZenzaiPerformance.DefaultSamples);
+        henkan.Shutdown();
+    }
+
+    private static void JhtOne(Henkan henkan, string[] args)
+    {
+        var text = string.Join(" ", args);
+        var slash = text.IndexOf(" / ", StringComparison.Ordinal);
+        Jht.Run(henkan, slash >= 0 ? text[..slash] : text, slash >= 0 ? text[(slash + 3)..] : null);
+        henkan.Shutdown();
     }
 }

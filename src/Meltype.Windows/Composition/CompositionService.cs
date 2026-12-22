@@ -339,49 +339,83 @@ internal sealed class CompositionService : IDisposable
 
     public void Show(CompositionView view)
     {
-        if (_window.Visible)
-        {
-            // Windows の検索の画面の横に出しているときは、確定しても動かさない。左なら右の端を、上なら下の端をそろえる (広がっても検索の画面の裏に入らないように)
-            if (_beside != BesideSearch.None)
-            {
-                _committedWhileVisible = "";
-                if (_beside == BesideSearch.Left) _window.ShowView(view, new Point(_window.Left, _window.Top), rightEdge: _searchLeftEdge);
-                else _window.ShowView(view, null);
-                return;
-            }
-            // 確定した文字の分だけ右へ (同じ位置のままだと、確定した文字を変換ボックスが隠してしまう: issue #57)。
-            // 入力欄のキャレットは確定した文字の入力が終わるまで動かないことがあるので、確定した文字の幅で動かす。
-            // 改行を含むとき・右へずらすと画面の外に出るとき (折り返し) は、ずらさずに入力欄のキャレットの位置を取り直す。
-            Point? moved = null;
-            var committed = _committedWhileVisible;
-            _committedWhileVisible = "";
-            if (committed.Length > 0)
-            {
-                var x = _window.Left + _window.TextWidth(committed);
-                var screen = Screen.FromPoint(new Point(_window.Left, _window.Top)).WorkingArea;
-                if (!committed.Contains('\n') && x + _window.Width <= screen.Right) moved = new Point(x, _window.Top);
-            }
-            if (committed.Length == 0 || moved is not null)
-            {
-                _window.ShowView(view, moved);
-                return;
-            }
-        }
+        if (_window.Visible && ShowWhileVisible(view)) return;
         _committedWhileVisible = "";
         _beside = BesideSearch.None;
-        var caret = FindCaret();
-        // どのモニターにも入らない入力位置 (フォーカスを失った窓の -32000 など) は、分からないものとして扱う。
-        // そのまま使うと、そこから決めた拡大率・文字の大きさ・位置で、変換ボックスが画面の外や画面より大きく出て見えなくなった (issue #1138)
+        var caret = CaretForShowing(FindCaret());
+        var textHeight = TextHeight(caret);
+        _window.SetFontFamily(_settings().CompositionFont);
+        var settings = _settings();
+        _window.SetAppearance(settings.CompositionIsLight(CompositionWindow.WindowsUsesLightTheme()), settings.CompositionOpacityValue);
+        // 出すモニターの拡大率に合わせる (入力位置のモニター。分からなければ変換ボックスを置く位置のモニター)
+        var monitorScale = MonitorScale(caret?.Location ?? FindAnchor(caret, caretSearched: true));
+        _window.SetMonitorScale(monitorScale);
+        _window.SetScale(ScaleFor(settings, textHeight, monitorScale));
+        // Windows の検索・スタートメニューは、ふつうのアプリより上の特別な層に出るので、重なると変換ボックスが隠れてしまう。
+        // 検索の画面の左に入れば左、上に打った行が入れば上、どちらも入らなければ右に出す。
+        // Windows 11 の中央寄せのスタートは、検索の画面の右に「モバイル デバイス」の欄が並ぶので、右は最後にする
+        // (スタート・検索の窓は CoreWindow で EnumWindows に出てこないので、横に並ぶ窓を集めて避けることもできない)。
+        if (ShellSearchBounds() is { } search)
+        {
+            ShowBesideSearch(view, search, caret);
+            return;
+        }
+        ShowAtCaret(view, caret);
+    }
+
+    /// <summary>
+    /// 出したままの変換ボックスを、確定した文字だけ右へずらして出す。位置を取り直して出し直すなら false を返す。
+    /// </summary>
+    private bool ShowWhileVisible(CompositionView view)
+    {
+        // Windows の検索の画面の横に出しているときは、確定しても動かさない。左なら右の端を、上なら下の端をそろえる (広がっても検索の画面の裏に入らないように)
+        if (_beside != BesideSearch.None)
+        {
+            _committedWhileVisible = "";
+            if (_beside == BesideSearch.Left) _window.ShowView(view, new Point(_window.Left, _window.Top), rightEdge: _searchLeftEdge);
+            else _window.ShowView(view, null);
+            return true;
+        }
+        // 確定した文字の分だけ右へ (同じ位置のままだと、確定した文字を変換ボックスが隠してしまう: issue #57)。
+        // 入力欄のキャレットは確定した文字の入力が終わるまで動かないことがあるので、確定した文字の幅で動かす。
+        // 改行を含むとき・右へずらすと画面の外に出るとき (折り返し) は、ずらさずに入力欄のキャレットの位置を取り直す。
+        Point? moved = null;
+        var committed = _committedWhileVisible;
+        _committedWhileVisible = "";
+        if (committed.Length > 0)
+        {
+            var x = _window.Left + _window.TextWidth(committed);
+            var screen = Screen.FromPoint(new Point(_window.Left, _window.Top)).WorkingArea;
+            if (!committed.Contains('\n') && x + _window.Width <= screen.Right) moved = new Point(x, _window.Top);
+        }
+        if (committed.Length > 0 && moved is null) return false;
+        _window.ShowView(view, moved);
+        return true;
+    }
+
+    /// <summary>
+    /// 変換ボックスを出す入力位置。どのモニターにも入らない入力位置 (フォーカスを失った窓の -32000 など) は、分からないものとして扱う。
+    /// そのまま使うと、そこから決めた拡大率・文字の大きさ・位置で、変換ボックスが画面の外や画面より大きく出て見えなくなった (issue #1138)
+    /// </summary>
+    private static Rectangle? CaretForShowing(Rectangle? caret)
+    {
         if (caret is { } outside && !Screen.AllScreens.Any(screen => screen.Bounds.Contains(outside.Location)))
         {
             Diagnostics.Log.Info($"変換ボックスを出す入力位置がどのモニターにも入らないので、分からないものとして扱います: {outside.X},{outside.Y} 高さ {outside.Height}");
-            caret = null;
+            return null;
         }
-        // 入力欄が空のとき、アプリによっては入力位置ではなく入力欄の枠 (40px の欄など) や、複数行の欄全体の四角形が返る。
-        // 枠と同じ高さなら、文字の高さは枠のおよそ半分 (1 行の欄の文字は上下の真ん中にある)。高すぎる四角形は、文字の高さが分からない。
+        return caret;
+    }
+
+    /// <summary>
+    /// 入力欄の文字の高さ。入力欄が空のとき、アプリによっては入力位置ではなく入力欄の枠 (40px の欄など) や、複数行の欄全体の四角形が返る。
+    /// 枠と同じ高さなら、文字の高さは枠のおよそ半分 (1 行の欄の文字は上下の真ん中にある)。高すぎる四角形は、文字の高さが分からない。
+    /// </summary>
+    private int? TextHeight(Rectangle? caret)
+    {
         var element = Focus.Current.Bounds;
         var wholeField = caret is { Height: > 22 } c0 && element is { } e && Math.Abs(e.Height - c0.Height) <= 6;
-        int? textHeight = caret switch
+        int? height = caret switch
         {
             null => null,
             { Height: > MaxLineHeight } => null,
@@ -389,50 +423,50 @@ internal sealed class CompositionService : IDisposable
             { } c => c.Height,
         };
         Diagnostics.Log.Info($"変換ボックスを出す入力位置: {(caret is { } r ? $"{r.X},{r.Y} 高さ {r.Height}{(wholeField ? " (入力欄の枠)" : "")}" : "分からない")}");
-        _window.SetFontFamily(_settings().CompositionFont);
-        var settings = _settings();
-        _window.SetAppearance(settings.CompositionIsLight(CompositionWindow.WindowsUsesLightTheme()), settings.CompositionOpacityValue);
-        // 出すモニターの拡大率に合わせる (入力位置のモニター。分からなければ変換ボックスを置く位置のモニター)
-        var monitorScale = MonitorScale(caret?.Location ?? FindAnchor(caret, caretSearched: true));
-        _window.SetMonitorScale(monitorScale);
-        // 文字の大きさ: 自動なら、入力欄の文字の高さに合わせる。小さな入力欄で大きく出すぎないように。
-        // 入力位置の高さはそのモニターのピクセルなので、拡大率の分を除いてから比べる
-        _window.SetScale(settings.CompositionSize switch
+        return height;
+    }
+
+    /// <summary>
+    /// 変換ボックスの文字の大きさ。自動なら、入力欄の文字の高さに合わせる (小さな入力欄で大きく出すぎないように)。
+    /// 入力位置の高さはそのモニターのピクセルなので、拡大率の分を除いてから比べる。
+    /// </summary>
+    private float ScaleFor(Config.Settings settings, int? textHeight, float monitorScale) => settings.CompositionSize switch
+    {
+        Config.CompositionSize.Auto when textHeight is { } h && h >= 8 => Math.Clamp(h / (_window.BaseTextHeight * monitorScale), 0.7F, 1.4F),
+        // 文字の高さが分からないときは、ふつうの画面の文字 (16px 前後) に近い大きさ
+        Config.CompositionSize.Auto => 0.8F,
+        _ => FixedScalePercent(settings.CompositionSize) / 100F,
+    };
+
+    /// <summary>変換ボックスを、Windows の検索・スタートメニューの画面の重ならない側に出す。</summary>
+    private void ShowBesideSearch(CompositionView view, Rectangle search, Rectangle? caret)
+    {
+        var screen = Screen.FromRectangle(search).WorkingArea;
+        var size = _window.Measure(view);
+        if (search.Left - 8 - size.Width >= screen.Left)
         {
-            Config.CompositionSize.Auto when textHeight is { } h && h >= 8 => Math.Clamp(h / (_window.BaseTextHeight * monitorScale), 0.7F, 1.4F),
-            // 文字の高さが分からないときは、ふつうの画面の文字 (16px 前後) に近い大きさ
-            Config.CompositionSize.Auto => 0.8F,
-            _ => FixedScalePercent(settings.CompositionSize) / 100F,
-        });
-        // Windows の検索・スタートメニューは、ふつうのアプリより上の特別な層に出るので、重なると変換ボックスが隠れてしまう。
-        // 検索の画面の左に入れば左、上に打った行が入れば上、どちらも入らなければ右に出す。
-        // Windows 11 の中央寄せのスタートは、検索の画面の右に「モバイル デバイス」の欄が並ぶので、右は最後にする
-        // (スタート・検索の窓は CoreWindow で EnumWindows に出てこないので、横に並ぶ窓を集めて避けることもできない)。
-        if (ShellSearchBounds() is { } search)
-        {
-            var screen = Screen.FromRectangle(search).WorkingArea;
-            var size = _window.Measure(view);
-            if (search.Left - 8 - size.Width >= screen.Left)
-            {
-                Diagnostics.Log.Info($"Windows の検索の画面: {search} (変換ボックスはその左に出す)");
-                _beside = BesideSearch.Left;
-                _searchLeftEdge = search.Left - 8;
-                _window.ShowView(view, new Point(search.Left - 8 - size.Width, (caret?.Bottom ?? search.Top) - 4), rightEdge: _searchLeftEdge);
-            }
-            else if (search.Top - 8 - screen.Top >= _window.TextOffset.Y * 2)
-            {
-                // 候補まで入りきらなければ作業領域の上端に寄せる (打った行は見え、候補の下のほうは検索の画面の裏に入る)
-                Diagnostics.Log.Info($"Windows の検索の画面: {search} (変換ボックスはその上に出す)");
-                _beside = BesideSearch.Above;
-                _window.ShowView(view, new Point(search.Left, search.Top - 8), above: true, belowY: screen.Top);
-            }
-            else
-            {
-                Diagnostics.Log.Info($"Windows の検索の画面: {search} (変換ボックスはその右に出す)");
-                _window.ShowView(view, new Point(search.Right + 8, (caret?.Bottom ?? search.Top) - 4));
-            }
-            return;
+            Diagnostics.Log.Info($"Windows の検索の画面: {search} (変換ボックスはその左に出す)");
+            _beside = BesideSearch.Left;
+            _searchLeftEdge = search.Left - 8;
+            _window.ShowView(view, new Point(search.Left - 8 - size.Width, (caret?.Bottom ?? search.Top) - 4), rightEdge: _searchLeftEdge);
         }
+        else if (search.Top - 8 - screen.Top >= _window.TextOffset.Y * 2)
+        {
+            // 候補まで入りきらなければ作業領域の上端に寄せる (打った行は見え、候補の下のほうは検索の画面の裏に入る)
+            Diagnostics.Log.Info($"Windows の検索の画面: {search} (変換ボックスはその上に出す)");
+            _beside = BesideSearch.Above;
+            _window.ShowView(view, new Point(search.Left, search.Top - 8), above: true, belowY: screen.Top);
+        }
+        else
+        {
+            Diagnostics.Log.Info($"Windows の検索の画面: {search} (変換ボックスはその右に出す)");
+            _window.ShowView(view, new Point(search.Right + 8, (caret?.Bottom ?? search.Top) - 4));
+        }
+    }
+
+    /// <summary>変換ボックスを、入力位置に合わせた位置に出す (重ねる・上・下のどれかは設定で決まる)。</summary>
+    private void ShowAtCaret(CompositionView view, Rectangle? caret)
+    {
         // 入力位置に重ねる: 変換ボックスの文字の行を、入力位置の行の高さの真ん中にそろえる。
         if (_settings().CompositionPlacement == Config.CompositionPlacement.Overlay && caret is { } at)
         {

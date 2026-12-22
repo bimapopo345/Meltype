@@ -237,50 +237,9 @@ internal static class Jht
         var notes = new List<string>();
         string first;
         int? rank;
-        if (k.Host.View is { Converting: true, Clauses: { } clauses } view)
+        if (k.Host.View is { Converting: true, Clauses: { } clauses })
         {
-            var committed = k.Host.Document;
-            first = committed + string.Concat(clauses);
-            var all = new List<List<string>>();
-            for (var c = 0; c < clauses.Count; c++)
-            {
-                if (c > 0) k.Press(VirtualKeys.Right);
-                all.Add(k.Host.View!.Candidates.ToList());
-            }
-            var remaining = expected;
-            rank = 1;
-            if (committed.Length > 0)
-            {
-                var same = 0;
-                while (same < committed.Length && same < expected.Length && committed[same] == expected[same]) same++;
-                if (same < committed.Length) { notes.Add($"空白までで確定した部分: 「{Trim(committed[same..], 12)}」が違う (出てほしいのは「{Trim(expected[same..], 12)}」)"); rank = null; }
-                remaining = expected[Math.Min(committed.Length, expected.Length)..];
-            }
-            for (var c = 0; c < clauses.Count; c++)
-            {
-                if (remaining.Length == 0) { notes.Add($"{c + 1} 番目の文節「{clauses[c]}」: 出てほしい文より文節が多い (余分)"); rank = null; continue; }
-                var candidates = all[c];
-                var found = candidates.FindIndex(x => x.Length > 0 && remaining.StartsWith(x, StringComparison.Ordinal));
-                if (found >= 0)
-                {
-                    if (found > 0 && TextChars.ToHalfWidth(candidates[0]) == TextChars.ToHalfWidth(candidates[found])) notes.Add($"記号の全角 / 半角だけが違う: 「{candidates[0]}」→「{candidates[found]}」 (日本語の文の中の記号は全角になる。半角は候補の {found + 1} 番目)");
-                    else if (found > 0) notes.Add($"{c + 1} 番目の文節「{clauses[c]}」: 「{candidates[found]}」は候補の {found + 1} 番目 (最初の変換では出ない)");
-                    rank = rank is { } r ? Math.Max(r, found + 1) : null;
-                    remaining = remaining[candidates[found].Length..];
-                    continue;
-                }
-                var length = remaining.Length;
-                if (c + 1 < clauses.Count)
-                {
-                    var next = all[c + 1];
-                    length = Enumerable.Range(1, remaining.Length - 1)
-                        .FirstOrDefault(p => next.Any(x => x.Length > 0 && remaining[p..].StartsWith(x, StringComparison.Ordinal)), Math.Min(clauses[c].Length, remaining.Length));
-                }
-                notes.Add($"{c + 1} 番目の文節「{clauses[c]}」: 出てほしい「{remaining[..length]}」が候補に無い (区切りが違うか、候補に無い)");
-                rank = null;
-                remaining = remaining[length..];
-            }
-            if (remaining.Length > 0) { notes.Add($"最後の「{remaining}」が出ていない (文節が足りない)"); rank = null; }
+            (first, rank) = MatchClauses(k, clauses, expected, notes);
         }
         else
         {
@@ -294,6 +253,58 @@ internal static class Jht
             if (result != expected && TextChars.ToHalfWidth(result) == TextChars.ToHalfWidth(expected)) notes.Add($"記号の全角 / 半角だけが違う: {WidthDifference(result, expected)} (日本語の文の中の記号は全角になる。半角は候補にある)");
         }
         return new(entered, first, split, notes, rank);
+    }
+
+    /// <summary>
+    /// Space で変換した結果 (k) の文節と、出てほしい文 (expected) を照らす。返すのは、変換の表示 (確定した部分 + 文節) と、
+    /// 出てほしい表記が文節ごとに候補の何番目にあるかの最大 (候補に無い文節があれば null)。
+    /// </summary>
+    private static (string First, int? Rank) MatchClauses(TypingHarness.Keyboard k, IReadOnlyList<string> clauses, string expected, List<string> notes)
+    {
+        var committed = k.Host.Document;
+        var first = committed + string.Concat(clauses);
+        // 文節を右に選びながら、文節ごとの候補を集める
+        var all = new List<List<string>>();
+        for (var c = 0; c < clauses.Count; c++)
+        {
+            if (c > 0) k.Press(VirtualKeys.Right);
+            all.Add(k.Host.View!.Candidates.ToList());
+        }
+        var remaining = expected;
+        int? rank = 1;
+        if (committed.Length > 0)
+        {
+            var same = 0;
+            while (same < committed.Length && same < expected.Length && committed[same] == expected[same]) same++;
+            if (same < committed.Length) { notes.Add($"空白までで確定した部分: 「{Trim(committed[same..], 12)}」が違う (出てほしいのは「{Trim(expected[same..], 12)}」)"); rank = null; }
+            remaining = expected[Math.Min(committed.Length, expected.Length)..];
+        }
+        for (var c = 0; c < clauses.Count; c++)
+        {
+            if (remaining.Length == 0) { notes.Add($"{c + 1} 番目の文節「{clauses[c]}」: 出てほしい文より文節が多い (余分)"); rank = null; continue; }
+            var candidates = all[c];
+            var found = candidates.FindIndex(x => x.Length > 0 && remaining.StartsWith(x, StringComparison.Ordinal));
+            if (found >= 0)
+            {
+                if (found > 0 && TextChars.ToHalfWidth(candidates[0]) == TextChars.ToHalfWidth(candidates[found])) notes.Add($"記号の全角 / 半角だけが違う: 「{candidates[0]}」→「{candidates[found]}」 (日本語の文の中の記号は全角になる。半角は候補の {found + 1} 番目)");
+                else if (found > 0) notes.Add($"{c + 1} 番目の文節「{clauses[c]}」: 「{candidates[found]}」は候補の {found + 1} 番目 (最初の変換では出ない)");
+                rank = rank is { } r ? Math.Max(r, found + 1) : null;
+                remaining = remaining[candidates[found].Length..];
+                continue;
+            }
+            var length = remaining.Length;
+            if (c + 1 < clauses.Count)
+            {
+                var next = all[c + 1];
+                length = Enumerable.Range(1, remaining.Length - 1)
+                    .FirstOrDefault(p => next.Any(x => x.Length > 0 && remaining[p..].StartsWith(x, StringComparison.Ordinal)), Math.Min(clauses[c].Length, remaining.Length));
+            }
+            notes.Add($"{c + 1} 番目の文節「{clauses[c]}」: 出てほしい「{remaining[..length]}」が候補に無い (区切りが違うか、候補に無い)");
+            rank = null;
+            remaining = remaining[length..];
+        }
+        if (remaining.Length > 0) { notes.Add($"最後の「{remaining}」が出ていない (文節が足りない)"); rank = null; }
+        return (first, rank);
     }
 
     private static string WidthDifference(string actual, string expected) =>

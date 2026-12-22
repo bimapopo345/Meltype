@@ -123,13 +123,7 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
     /// <summary>キーを受け取る (true ならアプリに渡さない)。</summary>
     public bool OnKey(KeyEvent e)
     {
-        var repeat = false;
-        if (e.IsDown)
-        {
-            repeat = !_held.Add(e.PhysicalId);
-            if (_alt != 0 && e.Vk != _alt) _altInterrupted = true;
-        }
-        else _held.Remove(e.PhysicalId);
+        var repeat = TrackHeld(e);
         var input = new Input(e, Event: e.IsDown ? KeyOf(e, repeat) : null);
         // 左右の Alt: 単独押しかは本体が決める。押下は知らせてからアプリに通し、解放は止めて本体の答えで送り直す (ImeCapture.AltKeys)。
         // 管理者として動くアプリには送り直した解放が届かない (UIPI) ので、知らせずにそのまま通す
@@ -145,26 +139,48 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
         if (altRelease) _alt = 0;
         lock (_gate)
         {
-            if (altRelease) return Enqueue(input with { AltRelease = new ImeKeyRelease(e.Vk, _altInterrupted) });
-            if (_waiting > 0 || _busy || _composing || e.IsUp && _releaseFollows.Contains(e.PhysicalId)) return Enqueue(input);
-            if (e.IsUp) return UpOutside(e);
-            if (announce)
+            return HandleKey(e, input, announce, altRelease);
+        }
+    }
+
+    /// <summary>
+    /// 押しているキーを覚え、同じキーの押し直しか (repeat) を返す。Alt を押しながらほかのキーを押したら、
+    /// その Alt は単独押しではなかったことにする (AltKeys の答えに使う)。
+    /// </summary>
+    private bool TrackHeld(KeyEvent e)
+    {
+        if (!e.IsDown)
+        {
+            _held.Remove(e.PhysicalId);
+            return false;
+        }
+        var repeat = !_held.Add(e.PhysicalId);
+        if (_alt != 0 && e.Vk != _alt) _altInterrupted = true;
+        return repeat;
+    }
+
+    /// <summary>鍵 (_gate) を持ったまま、キーを処理する (Enqueue と本体の状態を読むのを 1 つずつにする)。</summary>
+    private bool HandleKey(KeyEvent e, Input input, bool announce, bool altRelease)
+    {
+        if (altRelease) return Enqueue(input with { AltRelease = new ImeKeyRelease(e.Vk, _altInterrupted) });
+        if (_waiting > 0 || _busy || _composing || e.IsUp && _releaseFollows.Contains(e.PhysicalId)) return Enqueue(input);
+        if (e.IsUp) return UpOutside(e);
+        if (announce)
+        {
+            Enqueue(input with { Key = null, Notice = true });
+            return false;
+        }
+        if (input.Event is { } key && Captures(e, key)) return Enqueue(input);
+        // アプリに通したキーはキャレットを動かすかもしれない (後のキーより先に本体に知らせる)
+        if (!VirtualKeys.IsModifier(e.Vk))
+        {
+            Enqueue(new Input(Caret: new ImeCaret
             {
-                Enqueue(input with { Key = null, Notice = true });
-                return false;
-            }
-            if (input.Event is { } key && Captures(e, key)) return Enqueue(input);
-            // アプリに通したキーはキャレットを動かすかもしれない (後のキーより先に本体に知らせる)
-            if (!VirtualKeys.IsModifier(e.Vk))
-            {
-                Enqueue(new Input(Caret: new ImeCaret
-                {
-                    Moved = true,
-                    PassedKey = e.Vk,
-                    PassedChar = input.Event?.Ch ?? 0,
-                    Ctrl = input.Event?.Ctrl == true,
-                }));
-            }
+                Moved = true,
+                PassedKey = e.Vk,
+                PassedChar = input.Event?.Ch ?? 0,
+                Ctrl = input.Event?.Ctrl == true,
+            }));
         }
         return false;
     }

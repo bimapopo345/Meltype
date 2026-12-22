@@ -438,103 +438,21 @@ public sealed class FocusInspector : IDisposable
         affinityWindow = IntPtr.Zero;
         try
         {
-            _inspectedForegroundBefore = _inspectedForeground;
-            _inspectedForeground = Native.GetForegroundWindow();
-            _inspectedFocus = FocusedWindow(_inspectedForeground);
-            _inspectedAtBefore = _inspectedAt;
-            _inspectedAt = Environment.TickCount64;
+            RememberForeground();
             // Meltype 自身の画面 (設定のドロップダウンなど) には UI Automation で問い合わせない。
             // 自分の UI スレッドに問い合わせが割り込むと、開いているドロップダウンが閉じてしまう。
             if (Input.ForegroundTracker.IsOwnWindow(Native.GetForegroundWindow())) return new FocusInfo(false, false, null, "Meltype の画面");
             var element = Automation()?.Focused();
             if (element is null) return new FocusInfo(false, false, null, "フォーカスなし");
-            // クリックで調べ始めたときは、フォーカスがまだ前の欄にあることがあるので、UI Automation で取った欄の窓で見る
-            if (Input.ForegroundTracker.TypingAllowedWindows.ContainsKey(_inspectedForeground) &&
-                Input.ForegroundTracker.DirectInputControls.ContainsKey(new IntPtr(element.NativeWindowHandle))) return new FocusInfo(false, false, null, "Meltype の画面 (横取りしない欄)");
+            if (IsDirectInputControl(element)) return new FocusInfo(false, false, null, "Meltype の画面 (横取りしない欄)");
             var type = element.ControlType;
             var description = $"{ControlTypeName(type)} \"{TrimElementName(element.Name)}\" ({element.ClassName})";
             if (element.IsPassword) return new FocusInfo(true, true, element.Bounds, description);
 
-            var editable = false;
-            if (type is UiAutomation.ControlTypeEdit or UiAutomation.ControlTypeDocument)
-            {
-                editable = !(element.HasValuePattern && element.IsReadOnly);
-            }
-            else if (type is UiAutomation.ControlTypeComboBox)
-            {
-                // 選ぶだけのドロップダウン (設定画面の はい/いいえ など) は文字を打つ欄ではない。打ち込める ComboBox だけ。
-                editable = element.HasValuePattern && !element.IsReadOnly;
-            }
-            else if (IsSuggestionRow(element.ClassName))
-            {
-                // 入力欄の候補の一覧 (Discord の @メンション・#チャンネルの候補、Vivaldi の検索欄・アドレスバーの候補、
-                // Chrome・Edge・Vivaldi のフォームの自動入力の候補 PopupRowContentView)。
-                // フォーカスは候補の行に移るが、打った文字は入力欄に入るので、入力欄として扱う
-                // (Vivaldi の金額の欄で 25000 と打つと、候補が出ていて最初の 2 が変換ボックスを通らずに消えていた)。
-                editable = true;
-            }
-            else if (KeepsPreviousTextInput(type, element.Name, element.ClassName, _info, _inspectedForegroundBefore == _inspectedForeground, _inspectedAt - _inspectedAtBefore))
-            {
-                // 自動入力の候補を閉じた直後に一瞬フォーカスが来る、種類も名前も無い要素。
-                editable = true;
-                description += " (直前の入力欄のまま)";
-            }
-            else if (element.HasTextPattern && element.IsKeyboardFocusable)
-            {
-                // Windows Terminal などは Edit ではなく TextPattern を持つ独自コントロール。
-                editable = true;
-            }
-            else if (type == ControlTypeGroup && element.IsKeyboardFocusable && LooksLikeInputClass(element.ClassName))
-            {
-                // Web アプリの独自の入力欄 (Chatwork の検索欄: Group "チャット名、メッセージ内容を検索" (… inputLong))。
-                // UI Automation では Group で、ValuePattern も TextPattern も IAccessible2 の EDITABLE も持たないが、クラス名が入力欄 (issue #70)
-                editable = true;
-                description += " (クラス名が入力欄)";
-            }
-            else if (element.IsKeyboardFocusable && element.IsIa2Editable())
-            {
-                // Chromium / Electron の contenteditable は、空欄の間は UI Automation では
-                // Group で ValuePattern / TextPattern を持たなくても、IAccessible2 では
-                // EDITABLE として公開されることがある。
-                editable = true;
-                description += " (IAccessible2: 編集可能)";
-            }
-
-            // UI Automation では入力欄と分からなくても、Windows のキャレット (点滅する縦線) を出しているなら文字を打つ所
-            // (サクラエディタなど、独自の編集画面を持つ Win32 のアプリ)。
-            // ただし一覧・ツリーの行 (Outlook のメール一覧の LeafRow など) は、キャレットがあっても入力欄ではない。
-            // 入力欄とみなすと、フォルダを開いたときに Outlook が固まって落ちていた (#1226)。
-            if (!editable && !IsListRow(type, element.ClassName) && HasCaret())
-            {
-                editable = true;
-                description += " (キャレットあり)";
-            }
-            // 画面をすべて自分で描くエディター (Zed・LibreOffice) は、UI Automation でもキャレットでも入力欄と分からない (issue #75, #228)。
-            // フォーカスがウィンドウそのものにあるときは編集画面とみなす。Zed は「コード」の種類なので、変換ボックスを開くのは
-            // コメント・文字列の中か、半角/全角 で日本語にした行だけ (ほかの所のキーは今までどおりそのまま通す)。
-            if (!editable && element.ClassName is { } windowClass && EditorWindowClasses.Contains(windowClass))
-            {
-                editable = true;
-                description += " (エディターの画面)";
-            }
-            // LINE: フォーカスがウィンドウそのもの (Window・Pane) なら、入力欄に打っているとみなす (#373)
-            if (!editable && type is ControlTypeWindow or ControlTypePane && TreatsWindowAsTextInput?.Invoke() == true)
-            {
-                editable = true;
-                description += " (ウィンドウを入力欄とみなすアプリ)";
-            }
-            // Affinity はキャンバスを照合し、文字編集中の IME 応答で確認する (issue #289)。
-            if (!editable && IsAffinityCanvasCandidate(ForegroundProcessName?.Invoke(), type, element.ClassName))
-            {
-                // 0 は Affinity の追加確認なしを表す。
-                var window = element.NativeWindowHandle;
-                if (window != 0 && Automation()?.IsRenderControl(_inspectedForeground, element, window) == true)
-                {
-                    affinityWindow = new IntPtr(window);
-                    editable = HasActiveImeContext(_inspectedForeground, affinityWindow);
-                    description += " (Affinity のキャンバス)";
-                }
-            }
+            var (editable, note) = EditableFromPatterns(element, type);
+            description += note;
+            (editable, affinityWindow, note) = EditableFromWindow(element, type, editable, affinityWindow);
+            description += note;
             return new FocusInfo(editable, false, element.Bounds, description, element.Name, element.ClassName ?? "");
         }
         catch (Exception ex)
@@ -542,6 +460,82 @@ public sealed class FocusInspector : IDisposable
             affinityWindow = IntPtr.Zero;
             return new FocusInfo(false, false, null, $"確認できない: {ex.GetType().Name}");
         }
+    }
+
+    /// <summary>調べるたびに、前回の値を「直前」として残しておく (KeepsPreviousTextInput が 2 つの要素の間の時間と窓を比べる)。</summary>
+    private void RememberForeground()
+    {
+        _inspectedForegroundBefore = _inspectedForeground;
+        _inspectedForeground = Native.GetForegroundWindow();
+        _inspectedFocus = FocusedWindow(_inspectedForeground);
+        _inspectedAtBefore = _inspectedAt;
+        _inspectedAt = Environment.TickCount64;
+    }
+
+    /// <summary>
+    /// クリックで調べ始めたときは、フォーカスがまだ前の欄にあることがあるので、UI Automation で取った欄の窓で見る。
+    /// Meltype がキーを横取りしない欄 (直接入力を許可した欄) なら、Meltype の画面として扱う。
+    /// </summary>
+    private bool IsDirectInputControl(UiAutomation.Element element) =>
+        Input.ForegroundTracker.TypingAllowedWindows.ContainsKey(_inspectedForeground) &&
+        Input.ForegroundTracker.DirectInputControls.ContainsKey(new IntPtr(element.NativeWindowHandle));
+
+    /// <summary>
+    /// UI Automation が公開しているパターンと種類から、文字を打てる欄かどうかを決める。返す文字列は、説明に足す補足 (空なら足さない)。
+    /// </summary>
+    private (bool Editable, string Note) EditableFromPatterns(UiAutomation.Element element, int type)
+    {
+        if (type is UiAutomation.ControlTypeEdit or UiAutomation.ControlTypeDocument) return (!(element.HasValuePattern && element.IsReadOnly), "");
+        // 選ぶだけのドロップダウン (設定画面の はい/いいえ など) は文字を打つ欄ではない。打ち込める ComboBox だけ。
+        if (type is UiAutomation.ControlTypeComboBox) return (element.HasValuePattern && !element.IsReadOnly, "");
+        // 入力欄の候補の一覧 (Discord の @メンション・#チャンネルの候補、Vivaldi の検索欄・アドレスバーの候補、
+        // Chrome・Edge・Vivaldi のフォームの自動入力の候補 PopupRowContentView)。
+        // フォーカスは候補の行に移るが、打った文字は入力欄に入るので、入力欄として扱う
+        // (Vivaldi の金額の欄で 25000 と打つと、候補が出ていて最初の 2 が変換ボックスを通らずに消えていた)。
+        if (IsSuggestionRow(element.ClassName)) return (true, "");
+        // 自動入力の候補を閉じた直後に一瞬フォーカスが来る、種類も名前も無い要素。
+        if (KeepsPreviousTextInput(type, element.Name, element.ClassName, _info, _inspectedForegroundBefore == _inspectedForeground, _inspectedAt - _inspectedAtBefore)) return (true, " (直前の入力欄のまま)");
+        // Windows Terminal などは Edit ではなく TextPattern を持つ独自コントロール。
+        if (element.HasTextPattern && element.IsKeyboardFocusable) return (true, "");
+        // Web アプリの独自の入力欄 (Chatwork の検索欄: Group "チャット名、メッセージ内容を検索" (… inputLong))。
+        // UI Automation では Group で、ValuePattern も TextPattern も IAccessible2 の EDITABLE も持たないが、クラス名が入力欄 (issue #70)
+        if (type == ControlTypeGroup && element.IsKeyboardFocusable && LooksLikeInputClass(element.ClassName)) return (true, " (クラス名が入力欄)");
+        // Chromium / Electron の contenteditable は、空欄の間は UI Automation では
+        // Group で ValuePattern / TextPattern を持たなくても、IAccessible2 では
+        // EDITABLE として公開されることがある。
+        if (element.IsKeyboardFocusable && element.IsIa2Editable()) return (true, " (IAccessible2: 編集可能)");
+        return (false, "");
+    }
+
+    /// <summary>
+    /// パターンでは分からなかった入力欄を、キャレット・エディターの窓・Affinity のキャンバスから見分ける。
+    /// Affinity のキャンバスなら、affinityWindow に照合する窓を返す。
+    /// </summary>
+    private (bool Editable, IntPtr AffinityWindow, string Note) EditableFromWindow(UiAutomation.Element element, int type, bool editable, IntPtr affinityWindow)
+    {
+        // UI Automation では入力欄と分からなくても、Windows のキャレット (点滅する縦線) を出しているなら文字を打つ所
+        // (サクラエディタなど、独自の編集画面を持つ Win32 のアプリ)。
+        // ただし一覧・ツリーの行 (Outlook のメール一覧の LeafRow など) は、キャレットがあっても入力欄ではない。
+        // 入力欄とみなすと、フォルダを開いたときに Outlook が固まって落ちていた (#1226)。
+        if (!editable && !IsListRow(type, element.ClassName) && HasCaret()) return (true, affinityWindow, " (キャレットあり)");
+        // 画面をすべて自分で描くエディター (Zed・LibreOffice) は、UI Automation でもキャレットでも入力欄と分からない (issue #75, #228)。
+        // フォーカスがウィンドウそのものにあるときは編集画面とみなす。Zed は「コード」の種類なので、変換ボックスを開くのは
+        // コメント・文字列の中か、半角/全角 で日本語にした行だけ (ほかの所のキーは今までどおりそのまま通す)。
+        if (!editable && element.ClassName is { } windowClass && EditorWindowClasses.Contains(windowClass)) return (true, affinityWindow, " (エディターの画面)");
+        // LINE: フォーカスがウィンドウそのもの (Window・Pane) なら、入力欄に打っているとみなす (#373)
+        if (!editable && type is ControlTypeWindow or ControlTypePane && TreatsWindowAsTextInput?.Invoke() == true) return (true, affinityWindow, " (ウィンドウを入力欄とみなすアプリ)");
+        // Affinity はキャンバスを照合し、文字編集中の IME 応答で確認する (issue #289)。
+        if (!editable && IsAffinityCanvasCandidate(ForegroundProcessName?.Invoke(), type, element.ClassName))
+        {
+            // 0 は Affinity の追加確認なしを表す。
+            var window = element.NativeWindowHandle;
+            if (window != 0 && Automation()?.IsRenderControl(_inspectedForeground, element, window) == true)
+            {
+                affinityWindow = new IntPtr(window);
+                return (HasActiveImeContext(_inspectedForeground, affinityWindow), affinityWindow, " (Affinity のキャンバス)");
+            }
+        }
+        return (editable, affinityWindow, "");
     }
 
     private const int ControlTypeGroup = 50026;

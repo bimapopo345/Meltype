@@ -225,6 +225,33 @@ public static class ClauseResizeTests
         Assert.Equal("ぽんだ|き", string.Join("|", k.Host.View!.Clauses!), "初めから伸ばす");
     }
     [Fact]
+    public static void Issue2679_EnglishClauseOfWholeSentenceOffersJapaneseCandidates()
+    {
+        // 報告: 文全体の候補で ken の案 (今日のkenでした) を選んでから区切りを動かして文節に分けると、ken の文節に英字の候補しか出ない。
+        // ken の文節の区切りを動かして読み直すまで、日本語の候補 (件) が出なかった。語だけでは最後の n が ん か決まらないが、続けて打った d で けん に決まる
+        var fake = new FakeMozc((_, reading) => reading switch
+        {
+            "きょうのけんでした" => "きょうの\x1f今日の" + '\x1e' + "けん\x1f件\x1f県" + '\x1e' + "でした\x1fでした",
+            "きょうの" => "きょうの\x1f今日の",
+            "きょう" => "きょう\x1f今日",
+            "けん" => "けん\x1f件\x1f県",
+            "でした" => "でした\x1fでした",
+            _ => reading + '\x1f' + reading,
+        });
+        using var mozc = new MozcConverter(fake);
+        var k = new Keyboard(converter: mozc);
+        k.Type("kyounokendesita ");
+        Assert.Equal("今日のkenでした", k.Host.View!.Candidates[1]);
+        k.Press(VirtualKeys.Down);
+        // 区切りを動かすと、文全体の文節を選んだ案の文節に分ける (縮めた先頭の文節の後ろに新しい文節ができ、ken の文節はそのまま)
+        ShiftArrow(k, VirtualKeys.Left);
+        Assert.Equal("今日|の|ken|でした", string.Join("|", k.Host.View.Clauses!));
+        k.Press(VirtualKeys.Right);
+        k.Press(VirtualKeys.Right);
+        Assert.Equal("ken", k.Host.View.Candidates[k.Host.View.SelectedIndex]);
+        Assert.True(k.Host.View.Candidates.Contains("けん") && k.Host.View.Candidates.Contains("件") && k.Host.View.Candidates.Contains("県"), string.Join(",", k.Host.View.Candidates));
+    }
+    [Fact]
     public static void Clauses_ShiftArrowKeepsEnglishWhenItCannotMove()
     {
         // 区切りを動かせないときは、選んだ英語の文節を日本語に読み直さない (日本語の文節と同じく何も変えない)
